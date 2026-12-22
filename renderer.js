@@ -217,10 +217,28 @@ async function openReport(from, daysCount, backPage) {
   $('#empty-report').hidden = entries.length > 0;
 
   reportBackPage = backPage;
+  // Remember the period for Export
+  reportPeriod = { title: $('#report-title').textContent, from, to: addDays(from, daysCount) };
+  $('#report-export').disabled = entries.length === 0;
+  $('#export-status').textContent = '';
   showPage('report-view');
 }
 
 $('#report-back').addEventListener('click', () => showPage(reportBackPage));
+
+// ---------- Report: export to a file ----------
+
+let reportPeriod = null; // title and dates of the open report
+
+$('#report-export').addEventListener('click', async () => {
+  const { title, from, to } = reportPeriod;
+  try {
+    const filePath = await window.api.exportReport(title, from.toISOString(), to.toISOString());
+    if (filePath) $('#export-status').textContent = `Saved: ${filePath}`;
+  } catch {
+    $('#export-status').textContent = 'Could not save the file. It may be open in another app.';
+  }
+});
 
 // ---------- Dashboard: summary of today, this week and last week ----------
 

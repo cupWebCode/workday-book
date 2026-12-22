@@ -12,4 +12,6 @@ contextBridge.exposeInMainWorld('api', {
   saveQuickEntry: (text, happenedAt) => ipcRenderer.invoke('quick:save', text, happenedAt),
   setQuickDirty: (dirty) => ipcRenderer.send('quick:dirty', dirty),
   closeQuickWindow: () => ipcRenderer.send('quick:close'),
+  // Report: save to a file, returns the path or null
+  exportReport: (title, from, to) => ipcRenderer.invoke('report:export', title, from, to),
 });

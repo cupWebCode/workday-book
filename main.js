@@ -4,6 +4,8 @@ const {
 } = require('electron');
 const path = require('path');
 const db = require('./db');
+const fs = require('fs/promises');
+const { toText } = require('./report');
 
 // ---------- Settings ----------
 
@@ -183,6 +185,43 @@ ipcMain.handle('quick:save', (event, text, happenedAt) => {
   db.addEntry(checkText(text), checkDate(happenedAt));
   quickDirty = false;
   mainWin?.webContents.send('entries:changed'); // main -> renderer
+});
+
+// The current page as PDF, with print styles from style.css.
+// The window background fills the page margins, so it is white while printing
+async function printReport(win) {
+  win.setBackgroundColor('#ffffff');
+  try {
+    return await win.webContents.printToPDF({ pageSize: 'A4', printBackground: true });
+  } finally {
+    win.setBackgroundColor('#1e1e1e');
+  }
+}
+
+// Report: ask where to save, then write a PDF or a text file.
+// Returns the file path, or null if the user pressed Cancel
+ipcMain.handle('report:export', async (event, title, from, to) => {
+  const reportTitle = checkText(title);
+  const entries = db.listEntries(checkDate(from), checkDate(to));
+  const fileName = reportTitle.replace(/[\\/:*?"<>|]/g, ''); // not allowed in Windows file names
+
+  const win = BrowserWindow.fromWebContents(event.sender);
+  const { canceled, filePath } = await dialog.showSaveDialog(win, {
+    title: 'Export report',
+    defaultPath: path.join(app.getPath('documents'), `${fileName}.pdf`),
+    filters: [
+      { name: 'PDF', extensions: ['pdf'] },
+      { name: 'Text', extensions: ['txt'] },
+    ],
+  });
+  if (canceled) return null;
+
+  const isPdf = path.extname(filePath).toLowerCase() === '.pdf';
+  const content = isPdf
+    ? await printReport(win)
+    : toText(reportTitle, entries);
+  await fs.writeFile(filePath, content);
+  return filePath;
 });
 
 // ---------- IPC events: a page tells, no answer (send / on) ----------

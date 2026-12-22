@@ -1,6 +1,6 @@
 {
   "name": "notes-app",
-  "version": "1.0.1",
+  "version": "1.2.0",
   "description": "Notes",
   "author": "Ivan",
   "main": "main.js",
@@ -19,7 +19,8 @@
         "renderer.js",
         "quick.html",
         "quick.js",
-        "style.css"
+        "style.css",
+        "report.js"
     ],
     "npmRebuild": false,
     "directories": { "output": "release" },
