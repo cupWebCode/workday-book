@@ -7,6 +7,7 @@ const db = require('./db');
 const fs = require('fs/promises');
 const { toText } = require('./report');
 const { showReminder, startReminders } = require('./reminder');
+const gemini = require('./gemini');
 
 // ---------- Settings ----------
 
@@ -227,6 +228,20 @@ ipcMain.handle('report:export', async (event, title, from, to) => {
     : toText(reportTitle, entries);
   await fs.writeFile(filePath, content);
   return filePath;
+});
+
+// Gemini key: the page can save it and check that it exists, but never read it
+ipcMain.handle('gemini:save-key', (event, key) => gemini.saveKey(checkText(key)));
+ipcMain.handle('gemini:has-key', async () => Boolean(await gemini.loadKey()));
+
+// Report summary: returns { text } or { error } with a message for the user
+ipcMain.handle('report:summarize', async (event, title, from, to) => {
+  const entries = db.listEntries(checkDate(from), checkDate(to));
+  try {
+    return { text: await gemini.summarize(toText(checkText(title), entries)) };
+  } catch (error) {
+    return { error: error.message };
+  }
 });
 
 // ---------- IPC events: a page tells, no answer (send / on) ----------

@@ -51,9 +51,12 @@
       <h1 id="report-title">Report</h1>
       <div class="toolbar">
         <button id="report-back" class="secondary">Back</button>
-        <button id="report-export" class="primary push-right">Export</button>
+        <button id="report-summarize" class="secondary push-right" title="Sends the entries of this report to Google Gemini">Summarize</button>
+        <button id="report-export" class="primary">Export</button>
       </div>
       <p id="export-status" class="muted"></p>
+      <p id="summary-status" class="muted"></p>
+      <p id="summary-text"></p>
       <table id="report-table">
         <thead><tr><th>Time</th><th>Task</th></tr></thead>
         <tbody id="report-rows"></tbody>
@@ -66,6 +69,12 @@
       <h1>Settings</h1>
       <button id="version-btn" class="primary">Show app version</button>
       <p id="version-text"></p>
+      <h2>Gemini</h2>
+      <form id="key-form" class="toolbar">
+        <input id="gemini-key" type="password" placeholder="API key" autocomplete="off">
+        <button class="primary">Save key</button>
+      </form>
+      <p id="key-status" class="muted"></p>
     </section>
 
     <!-- Dashboard: summary cards for today, this week and last week -->
