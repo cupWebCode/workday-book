@@ -1,6 +1,6 @@
 {
   "name": "notes-app",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Notes",
   "author": "Ivan",
   "main": "main.js",
@@ -22,6 +22,8 @@
         "style.css"
     ],
     "npmRebuild": false,
+    "directories": { "output": "release" },
+    "nsis": { "createDesktopShortcut": "always" },
     "win": {
         "target": "nsis"
     }

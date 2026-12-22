@@ -7,7 +7,12 @@ const db = require('./db');
 
 // ---------- Settings ----------
 
-const QUICK_SHORTCUT = 'CommandOrControl+Alt+N';
+// Development copy (npm start) has its own data and shortcut,
+// so it can run next to the installed app and does not touch real entries
+const isDev = !app.isPackaged;
+if (isDev) app.setPath('userData', `${app.getPath('userData')}-dev`);
+
+const QUICK_SHORTCUT = isDev ? 'CommandOrControl+Alt+D' : 'CommandOrControl+Alt+N';
 
 // Tray icon: a small PNG stored as text, so no extra file is needed
 const TRAY_ICON = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgAgMAAAAOFJJnAAAACVBMVEUAAAAAesz///8MJGYCAAAAAXRSTlMAQObYZgAAAE5JREFUeNpjYIACRoZQBgYGBobVTIwQAQcmFghDgEkAwmBhginGZLAwMIQyMDCsxi61Gocuqmp/fYCBRO0fIPQfpj8Qxgem/xDGAZgSBgAq2w1JMoRpoAAAAABJRU5ErkJggg==';

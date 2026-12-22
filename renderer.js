@@ -1,100 +1,72 @@
-// Handles the UI logic of the app.
-// It runs in the renderer process and has access to the DOM, but not Node.js APIs.
-// Instead, it uses the `window.api` object exposed by `preload.js` to communicate with the main process.
+// Renderer: UI logic of the main window.
+// Handles user events and talks to main only through window.api (preload.js).
 
-// ---------- Sidebar ----------
-const buttons = document.querySelectorAll('.sidebar button');
-const pages = document.querySelectorAll('main section');
+// ---------- Helpers ----------
 
-buttons.forEach((button) => {
-  button.addEventListener('click', () => {
-    buttons.forEach((b) => b.classList.toggle('active', b === button));
-    pages.forEach((p) => { p.hidden = p.id !== button.dataset.page; });
-  });
-});
+const $ = (selector) => document.querySelector(selector);
 
-// ---------- Settings ----------
-const versionBtn = document.querySelector('#version-btn');
-const versionText = document.querySelector('#version-text');
-
-versionBtn.addEventListener('click', async () => {
-  const version = await window.api.getVersion();
-  versionText.textContent = `Version: ${version}`;
-});
-
-// ---------- Day view ----------
-const dayInput = document.querySelector('#day');
-const entryForm = document.querySelector('#entry-form');
-const entryText = document.querySelector('#entry-text');
-const entryList = document.querySelector('#entry-list');
-const emptyDay = document.querySelector('#empty-day');
+function createElement(tag, props, ...children) {
+  const element = Object.assign(document.createElement(tag), props);
+  element.append(...children);
+  return element;
+}
 
 // 'sv-SE' formats dates as 2026-12-22 and time as 14:05, exactly what inputs need
 const toDay = (date) => date.toLocaleDateString('sv-SE');
 const toTime = (date) => date.toLocaleTimeString('sv-SE', { hour: '2-digit', minute: '2-digit' });
 
-function createElement(tag, props) {
-  return Object.assign(document.createElement(tag), props);
+// Human-readable dates: "22 December 2026" and "Tuesday, 22 December 2026"
+const toDateText = (date) => date.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
+const toLongDate = (date) => `${date.toLocaleDateString('en-GB', { weekday: 'long' })}, ${toDateText(date)}`;
+
+function addDays(date, days) {
+  const result = new Date(date);
+  result.setDate(result.getDate() + days);
+  return result;
 }
 
-// Start of the selected day in local time, shifted by N days
-function dayStart(shift = 0) {
-  const date = new Date(`${dayInput.value}T00:00`);
-  date.setDate(date.getDate() + shift);
-  return date;
+// Monday 00:00 of the week that contains the date
+function startOfWeek(date) {
+  const day = new Date(`${toDay(date)}T00:00`);
+  return addDays(day, -((day.getDay() + 6) % 7)); // getDay(): 0 is Sunday
 }
+
+// Entries from the database, "to" is not included
+const loadEntries = (from, to) => window.api.listEntries(from.toISOString(), to.toISOString());
+
+// ---------- Navigation ----------
+
+const menuButtons = document.querySelectorAll('.sidebar button');
+const pages = document.querySelectorAll('main section');
+
+function showPage(pageId) {
+  pages.forEach((page) => { page.hidden = page.id !== pageId; });
+
+  // The report has no menu button, so the previous one stays highlighted
+  if (pageId !== 'report-view') {
+    menuButtons.forEach((button) => button.classList.toggle('active', button.dataset.page === pageId));
+  }
+  if (pageId === 'week-view') renderWeek();
+  if (pageId === 'dashboard-view') renderDashboard();
+}
+
+menuButtons.forEach((button) => {
+  button.addEventListener('click', () => showPage(button.dataset.page));
+});
+
+// ---------- Day view: list of entries ----------
+
+const dayInput = $('#day');
+const entryText = $('#entry-text');
+const entryList = $('#entry-list');
+
+// Start of the selected day in local time
+const selectedDay = () => new Date(`${dayInput.value}T00:00`);
 
 async function renderEntries() {
-  const entries = await window.api.listEntries(dayStart().toISOString(), dayStart(1).toISOString());
+  const entries = await loadEntries(selectedDay(), addDays(selectedDay(), 1));
   entryList.replaceChildren(...entries.map(createRow));
-  emptyDay.hidden = entries.length > 0;
-}
-
-function createRow(entry) {
-  const row = createElement('li', { className: 'entry' });
-  const time = createElement('span', { className: 'entry-time', textContent: toTime(new Date(entry.happened_at)) });
-  const text = createElement('span', { className: 'entry-text', textContent: entry.text });
-  const editBtn = createElement('button', { className: 'secondary', textContent: 'Edit' });
-  const deleteBtn = createElement('button', { className: 'secondary', textContent: 'Delete' });
-
-  editBtn.addEventListener('click', () => row.replaceWith(createEditRow(entry)));
-  deleteBtn.addEventListener('click', async () => {
-    if (await window.api.deleteEntry(entry.id)) await renderEntries();
-  });
-
-  row.append(time, text, editBtn, deleteBtn);
-  return row;
-}
-
-// Edit mode: turns a row into a form with time, text, Save and Cancel
-function createEditRow(entry) {
-  const oldTime = toTime(new Date(entry.happened_at));
-
-  // Form elements
-  const row = createElement('li', {});
-  const form = createElement('form', { className: 'entry' });
-  const time = createElement('input', { type: 'time', value: oldTime, required: true });
-  const text = createElement('textarea', { className: 'entry-text', value: entry.text, required: true });
-  const saveBtn = createElement('button', { className: 'primary', textContent: 'Save' });
-  const cancelBtn = createElement('button', { type: 'button', className: 'secondary', textContent: 'Cancel' });
-
-  // Save: update the entry in the database and redraw the list
-  form.addEventListener('submit', async (event) => {
-    event.preventDefault();
-    if (!text.value.trim()) return;
-    const happenedAt = time.value === oldTime
-      ? entry.happened_at
-      : new Date(`${dayInput.value}T${time.value}`).toISOString();
-    await window.api.updateEntry(entry.id, text.value, happenedAt);
-    await renderEntries();
-  });
-
-  // Cancel: redraw the list without saving
-  cancelBtn.addEventListener('click', renderEntries);
-
-  form.append(time, text, saveBtn, cancelBtn);
-  row.append(form);
-  return row;
+  $('#empty-day').hidden = entries.length > 0;
 }
 
 function openDay(date) {
@@ -102,13 +74,52 @@ function openDay(date) {
   renderEntries();
 }
 
-entryForm.addEventListener('submit', async (event) => {
+// One entry: time, text, Edit and Delete
+function createRow(entry) {
+  const time = createElement('span', { className: 'entry-time', textContent: toTime(new Date(entry.happened_at)) });
+  const text = createElement('span', { className: 'entry-text', textContent: entry.text });
+  const editBtn = createElement('button', { className: 'secondary', textContent: 'Edit' });
+  const deleteBtn = createElement('button', { className: 'secondary', textContent: 'Delete' });
+  const row = createElement('li', { className: 'entry' }, time, text, editBtn, deleteBtn);
+
+  editBtn.addEventListener('click', () => row.replaceWith(createEditRow(entry)));
+  deleteBtn.addEventListener('click', async () => {
+    if (await window.api.deleteEntry(entry.id)) await renderEntries();
+  });
+  return row;
+}
+
+// Edit mode: the same entry as a form with Save and Cancel
+function createEditRow(entry) {
+  const oldTime = toTime(new Date(entry.happened_at));
+
+  const time = createElement('input', { type: 'time', value: oldTime, required: true });
+  const text = createElement('textarea', { className: 'entry-text', value: entry.text, required: true });
+  const saveBtn = createElement('button', { className: 'primary', textContent: 'Save' });
+  const cancelBtn = createElement('button', { type: 'button', className: 'secondary', textContent: 'Cancel' });
+  const form = createElement('form', { className: 'entry' }, time, text, saveBtn, cancelBtn);
+
+  form.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    if (!text.value.trim()) return;
+    const happenedAt = time.value === oldTime
+      ? entry.happened_at
+      : new Date(`${toDay(new Date(entry.happened_at))}T${time.value}`).toISOString();
+    await window.api.updateEntry(entry.id, text.value, happenedAt);
+    await renderEntries();
+  });
+  cancelBtn.addEventListener('click', renderEntries);
+
+  return createElement('li', {}, form);
+}
+
+// Add a new entry: selected day + current time
+$('#entry-form').addEventListener('submit', async (event) => {
   event.preventDefault();
   if (!entryText.value.trim()) return;
 
-  // Selected day + current time
   const happenedAt = new Date();
-  const day = dayStart();
+  const day = selectedDay();
   happenedAt.setFullYear(day.getFullYear(), day.getMonth(), day.getDate());
 
   await window.api.addEntry(entryText.value, happenedAt.toISOString());
@@ -116,17 +127,162 @@ entryForm.addEventListener('submit', async (event) => {
   await renderEntries();
 });
 
-dayInput.addEventListener('change', () => {
-  if (dayInput.value) renderEntries();
-  else openDay(new Date());
+// Day toolbar
+dayInput.addEventListener('change', () => openDay(dayInput.value ? selectedDay() : new Date()));
+$('#prev-day').addEventListener('click', () => openDay(addDays(selectedDay(), -1)));
+$('#next-day').addEventListener('click', () => openDay(addDays(selectedDay(), 1)));
+$('#today').addEventListener('click', () => openDay(new Date()));
+$('#day-report').addEventListener('click', () => openReport(selectedDay(), 1, 'day-view'));
+
+// ---------- Week view: cards of days ----------
+
+const PREVIEW_COUNT = 3; // how many entries a card shows
+
+let weekStart = startOfWeek(new Date());
+
+async function renderWeek() {
+  const entries = await loadEntries(weekStart, addDays(weekStart, 7));
+  const days = [0, 1, 2, 3, 4, 5, 6].map((shift) => addDays(weekStart, shift));
+
+  $('#week-title').textContent = `Week of ${toDateText(weekStart)}`;
+  $('#week-cards').replaceChildren(...days.map((day) =>
+    createDayCard(day, entries.filter((entry) => toDay(new Date(entry.happened_at)) === toDay(day)))
+  ));
+}
+
+// One day: name, number of entries and the first few of them
+function createDayCard(day, entries) {
+  const isToday = toDay(day) === toDay(new Date());
+  const title = day.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'short' });
+  const hidden = entries.length - PREVIEW_COUNT;
+
+  const card = createElement('button', { className: isToday ? 'card today' : 'card' },
+    createElement('strong', { textContent: title }),
+    createElement('span', { className: 'muted', textContent: entries.length === 1 ? '1 entry' : `${entries.length} entries` }),
+    ...entries.slice(0, PREVIEW_COUNT).map((entry) =>
+      createElement('span', { className: 'card-entry', textContent: entry.text })
+    ),
+  );
+  if (hidden > 0) card.append(createElement('span', { className: 'muted', textContent: `+${hidden} more` }));
+
+  card.addEventListener('click', () => {
+    openDay(day);
+    showPage('day-view');
+  });
+  return card;
+}
+
+function openWeek(date) {
+  weekStart = startOfWeek(date);
+  renderWeek();
+}
+
+// Week toolbar
+$('#prev-week').addEventListener('click', () => openWeek(addDays(weekStart, -7)));
+$('#next-week').addEventListener('click', () => openWeek(addDays(weekStart, 7)));
+$('#this-week').addEventListener('click', () => openWeek(new Date()));
+$('#week-report').addEventListener('click', () => openReport(weekStart, 7, 'week-view'));
+
+// ---------- Report: table for a day or a week ----------
+
+let reportBackPage = 'day-view'; // where the Back button leads
+
+async function openReport(from, daysCount, backPage) {
+  const entries = await loadEntries(from, addDays(from, daysCount));
+  const isWeek = daysCount > 1;
+  const rows = [];
+  let currentDay = '';
+
+  entries.forEach((entry) => {
+    const date = new Date(entry.happened_at);
+
+    // Week report: a header row before the first entry of each day
+    if (isWeek && toDay(date) !== currentDay) {
+      currentDay = toDay(date);
+      rows.push(createElement('tr', { className: 'report-day' },
+        createElement('th', { colSpan: 2, textContent: toLongDate(date) })
+      ));
+    }
+    rows.push(createElement('tr', {},
+      createElement('td', { textContent: toTime(date) }),
+      createElement('td', { textContent: entry.text })
+    ));
+  });
+
+  $('#report-title').textContent = isWeek
+    ? `Weekly report: ${toDateText(from)} to ${toDateText(addDays(from, daysCount - 1))}`
+    : `Daily report: ${toLongDate(from)}`;
+  $('#report-rows').replaceChildren(...rows);
+  $('#report-table').hidden = entries.length === 0;
+  $('#empty-report').hidden = entries.length > 0;
+
+  reportBackPage = backPage;
+  showPage('report-view');
+}
+
+$('#report-back').addEventListener('click', () => showPage(reportBackPage));
+
+// ---------- Dashboard: summary of today, this week and last week ----------
+
+const LATEST_COUNT = 3; // how many latest entries a summary card shows
+
+async function renderDashboard() {
+  const today = new Date(`${toDay(new Date())}T00:00`);
+  const thisWeek = startOfWeek(today);
+
+  const cards = await Promise.all([
+    createSummaryCard('Today', today, 1),
+    createSummaryCard('This week', thisWeek, 7),
+    createSummaryCard('Last week', addDays(thisWeek, -7), 7),
+  ]);
+  $('#dashboard-cards').replaceChildren(...cards);
+}
+
+// One period: number of entries, the latest ones, Open and Report buttons
+async function createSummaryCard(title, from, daysCount) {
+  const entries = await loadEntries(from, addDays(from, daysCount));
+  const latest = entries.slice(-LATEST_COUNT).reverse(); // newest first
+
+  const openBtn = createElement('button', { className: 'secondary', textContent: 'Open' });
+  const reportBtn = createElement('button', { className: 'primary', textContent: 'Report' });
+
+  // Open: Day view for one day, Week view for seven days
+  openBtn.addEventListener('click', () => {
+    if (daysCount === 1) {
+      openDay(from);
+      showPage('day-view');
+    } else {
+      weekStart = from;
+      showPage('week-view');
+    }
+  });
+  reportBtn.addEventListener('click', () => openReport(from, daysCount, 'dashboard-view'));
+
+  return createElement('div', { className: 'summary' },
+    createElement('strong', { textContent: title }),
+    createElement('span', { className: 'summary-count', textContent: entries.length }),
+    createElement('span', { className: 'muted', textContent: entries.length === 1 ? 'entry' : 'entries' }),
+    ...latest.map((entry) => createElement('span', { className: 'card-entry', textContent: entry.text })),
+    createElement('div', { className: 'summary-buttons' }, openBtn, reportBtn),
+  );
+}
+
+// ---------- Settings ----------
+
+$('#version-btn').addEventListener('click', async () => {
+  $('#version-text').textContent = `Version: ${await window.api.getVersion()}`;
 });
-document.querySelector('#prev-day').addEventListener('click', () => openDay(dayStart(-1)));
-document.querySelector('#next-day').addEventListener('click', () => openDay(dayStart(1)));
-document.querySelector('#today').addEventListener('click', () => openDay(new Date()));
+
+// ---------- Subscriptions: events from main ----------
+
+// The quick window saved an entry: refresh the lists
+window.api.onEntriesChanged(() => {
+  if (!entryList.querySelector('form')) renderEntries(); // skip while a row is being edited
+  if (!$('#week-view').hidden) renderWeek();
+  if (!$('#dashboard-view').hidden) renderDashboard();
+});
+
+// ---------- Start ----------
 
 openDay(new Date());
-
-// The quick window saved an entry: refresh, unless a row is being edited
-window.api.onEntriesChanged(() => {
-  if (!entryList.querySelector('form')) renderEntries();
-});
+showPage('dashboard-view'); // the main page
