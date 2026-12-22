@@ -44,4 +44,10 @@ function deleteEntry(id) {
   db.prepare('DELETE FROM entries WHERE id = ?').run(id);
 }
 
-module.exports = { initDb, listEntries, getEntry, addEntry, updateEntry, deleteEntry };
+// When the latest entry was written, in milliseconds (0 if there are none)
+function getLastEntryTime() {
+  const { time } = db.prepare('SELECT MAX(created_at) AS time FROM entries').get();
+  return time ? new Date(time).getTime() : 0;
+}
+
+module.exports = { initDb, getLastEntryTime, listEntries, getEntry, addEntry, updateEntry, deleteEntry };

@@ -6,6 +6,7 @@ const path = require('path');
 const db = require('./db');
 const fs = require('fs/promises');
 const { toText } = require('./report');
+const { showReminder, startReminders } = require('./reminder');
 
 // ---------- Settings ----------
 
@@ -13,6 +14,8 @@ const { toText } = require('./report');
 // so it can run next to the installed app and does not touch real entries
 const isDev = !app.isPackaged;
 if (isDev) app.setPath('userData', `${app.getPath('userData')}-dev`);
+// Windows shows notifications only for apps with an id
+app.setAppUserModelId(isDev ? process.execPath : 'com.ivan.notes');
 
 const QUICK_SHORTCUT = isDev ? 'CommandOrControl+Alt+D' : 'CommandOrControl+Alt+N';
 
@@ -118,6 +121,8 @@ function createTray() {
   tray.setContextMenu(Menu.buildFromTemplate([
     { label: 'Open', click: showMainWindow },
     { label: 'Quick entry', accelerator: QUICK_SHORTCUT, click: openQuickWindow },
+    // Only in development: check the notification without waiting two hours
+    ...(isDev ? [{ label: 'Test reminder', click: () => showReminder(openQuickWindow) }] : []),
     { type: 'separator' },
     { label: 'Quit', click: () => app.quit() },
   ]));
@@ -241,6 +246,7 @@ if (!app.requestSingleInstanceLock()) {
   app.whenReady().then(() => {
     db.initDb();
     createTray();
+    startReminders(openQuickWindow);
     showMainWindow();
 
     if (!globalShortcut.register(QUICK_SHORTCUT, openQuickWindow)) {

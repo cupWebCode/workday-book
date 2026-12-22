@@ -53,8 +53,16 @@ npx electron-builder --win --config.directories.output=release
 # Links
 https://aistudio.google.com/
 
+# DB
+C:\Users\Ihor\AppData\Roaming\notes-app
+%APPDATA%\notes-app\notes.db
+
+%APPDATA%\notes-app-dev
+
 #FAQ:
 канал - аналог эндпоинт
     ipcRenderer - шлёт запрос в канал
     ipcMain.handle - принимает запрос на стороне Main (BE)
 tauri
+
+powerMonitor - знает, сколько времени пользователь не трогал мышь и клавиатуру.
