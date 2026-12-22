@@ -1,0 +1,214 @@
+// Main process: windows, tray, global shortcut, database and answers to the pages (IPC).
+const {
+  app, BrowserWindow, dialog, globalShortcut, ipcMain, Menu, nativeImage, Tray,
+} = require('electron');
+const path = require('path');
+const db = require('./db');
+
+// ---------- Settings ----------
+
+const QUICK_SHORTCUT = 'CommandOrControl+Alt+N';
+
+// Tray icon: a small PNG stored as text, so no extra file is needed
+const TRAY_ICON = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgAgMAAAAOFJJnAAAACVBMVEUAAAAAesz///8MJGYCAAAAAXRSTlMAQObYZgAAAE5JREFUeNpjYIACRoZQBgYGBobVTIwQAQcmFghDgEkAwmBhginGZLAwMIQyMDCsxi61Gocuqmp/fYCBRO0fIPQfpj8Qxgem/xDGAZgSBgAq2w1JMoRpoAAAAABJRU5ErkJggg==';
+
+// Security settings, the same for both windows
+const webPreferences = {
+  preload: path.join(__dirname, 'preload.js'),
+  contextIsolation: true,
+  nodeIntegration: false,
+  sandbox: true,
+};
+
+// ---------- State ----------
+
+let mainWin = null;     // main window, null when closed
+let quickWin = null;    // quick entry window, null when closed
+let quickDirty = false; // true when the quick window has unsaved text
+let isQuitting = false; // true when the user chose Quit
+let tray = null;        // kept here, otherwise the icon can disappear
+
+// ---------- Main window ----------
+
+function showMainWindow() {
+  // Already open: bring it to the front
+  if (mainWin) {
+    if (mainWin.isMinimized()) mainWin.restore();
+    mainWin.show();
+    mainWin.focus();
+    return;
+  }
+
+  // Closed: create it again
+  mainWin = new BrowserWindow({
+    width: 900,
+    height: 600,
+    backgroundColor: '#1e1e1e',
+    webPreferences,
+  });
+  mainWin.loadFile(path.join(__dirname, 'index.html'));
+  mainWin.on('closed', () => { mainWin = null; });
+}
+
+// ---------- Quick entry window ----------
+
+function openQuickWindow() {
+  // Already open: bring it to the front
+  if (quickWin) {
+    quickWin.show();
+    quickWin.focus();
+    return;
+  }
+
+  quickDirty = false;
+  quickWin = new BrowserWindow({
+    width: 560,
+    height: 260,
+    useContentSize: true,
+    resizable: false,
+    minimizable: false,
+    maximizable: false,
+    alwaysOnTop: true,
+    show: false,
+    backgroundColor: '#1e1e1e',
+    webPreferences,
+  });
+  quickWin.removeMenu();
+  quickWin.loadFile(path.join(__dirname, 'quick.html'));
+  quickWin.once('ready-to-show', () => quickWin.show());
+  quickWin.on('close', confirmQuickClose);
+  quickWin.on('closed', () => { quickWin = null; });
+}
+
+// Ask before closing if the text has not been saved
+async function confirmQuickClose(event) {
+  if (!quickDirty) return;
+  event.preventDefault(); // stop closing until the user answers
+
+  const { response } = await dialog.showMessageBox(quickWin, {
+    type: 'question',
+    message: 'Discard this entry?',
+    detail: 'The text has not been saved.',
+    buttons: ['Discard', 'Keep editing'],
+    defaultId: 1,
+    cancelId: 1,
+    noLink: true,
+  });
+
+  if (response === 0) {
+    quickWin.destroy(); // closes without the 'close' event
+    if (isQuitting) app.quit(); // continue the exit that was stopped above
+  } else {
+    isQuitting = false;
+  }
+}
+
+// ---------- Tray ----------
+
+function createTray() {
+  tray = new Tray(nativeImage.createFromDataURL(TRAY_ICON));
+  tray.setToolTip('Notes');
+  tray.setContextMenu(Menu.buildFromTemplate([
+    { label: 'Open', click: showMainWindow },
+    { label: 'Quick entry', accelerator: QUICK_SHORTCUT, click: openQuickWindow },
+    { type: 'separator' },
+    { label: 'Quit', click: () => app.quit() },
+  ]));
+  tray.on('click', showMainWindow); // left click
+}
+
+// ---------- Validation: main does not trust data from the pages ----------
+
+function checkText(text) {
+  if (typeof text !== 'string' || !text.trim()) throw new Error('Text is required');
+  return text.trim();
+}
+
+function checkDate(value) {
+  const date = new Date(value);
+  if (typeof value !== 'string' || Number.isNaN(date.getTime())) throw new Error('Invalid date');
+  return date.toISOString();
+}
+
+function checkId(id) {
+  if (!Number.isInteger(id)) throw new Error('Invalid id');
+  return id;
+}
+
+// ---------- IPC requests: a page asks and waits for an answer (invoke / handle) ----------
+
+// App info
+ipcMain.handle('app:get-version', () => app.getVersion());
+
+// Entries: read, add, update, delete
+ipcMain.handle('entries:list', (event, from, to) =>
+  db.listEntries(checkDate(from), checkDate(to))
+);
+
+ipcMain.handle('entries:add', (event, text, happenedAt) =>
+  db.addEntry(checkText(text), checkDate(happenedAt))
+);
+
+ipcMain.handle('entries:update', (event, id, text, happenedAt) =>
+  db.updateEntry(checkId(id), checkText(text), checkDate(happenedAt))
+);
+
+ipcMain.handle('entries:delete', async (event, id) => {
+  const entry = db.getEntry(checkId(id));
+  if (!entry) return false;
+
+  const win = BrowserWindow.fromWebContents(event.sender);
+  const { response } = await dialog.showMessageBox(win, {
+    type: 'warning',
+    message: 'Delete this entry?',
+    detail: entry.text.length > 50 ? `${entry.text.slice(0, 50)}…` : entry.text,
+    buttons: ['Delete', 'Cancel'],
+    defaultId: 1,
+    cancelId: 1,
+    noLink: true,
+  });
+  if (response !== 0) return false;
+
+  db.deleteEntry(id);
+  return true;
+});
+
+// Quick window: save an entry and tell the main window to refresh its list
+ipcMain.handle('quick:save', (event, text, happenedAt) => {
+  db.addEntry(checkText(text), checkDate(happenedAt));
+  quickDirty = false;
+  mainWin?.webContents.send('entries:changed'); // main -> renderer
+});
+
+// ---------- IPC events: a page tells, no answer (send / on) ----------
+
+ipcMain.on('quick:dirty', (event, dirty) => { quickDirty = Boolean(dirty); });
+ipcMain.on('quick:close', () => quickWin?.close());
+
+// ---------- App lifecycle ----------
+
+// Only one copy of the app: the first one gets the lock
+if (!app.requestSingleInstanceLock()) {
+  app.quit(); // another copy is already running
+} else {
+  // Runs in the first copy when the user starts the app again
+  app.on('second-instance', showMainWindow);
+
+  app.whenReady().then(() => {
+    db.initDb();
+    createTray();
+    showMainWindow();
+
+    if (!globalShortcut.register(QUICK_SHORTCUT, openQuickWindow)) {
+      dialog.showErrorBox('Shortcut is not available', `${QUICK_SHORTCUT} is used by another app.`);
+    }
+  });
+}
+
+// Keep running in the tray when all windows are closed.
+// Without this empty handler Electron quits by default.
+app.on('window-all-closed', () => {});
+
+app.on('before-quit', () => { isQuitting = true; });
+
+app.on('will-quit', () => globalShortcut.unregisterAll());

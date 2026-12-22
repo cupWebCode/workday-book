@@ -1,0 +1,53 @@
+:root {
+  --bg: #1e1e1e;
+  --sidebar: #252526;
+  --border: #3c3c3c;
+  --hover: #2a2d2e;
+  --active: #37373d;
+  --accent: #007acc;
+  --text: #cccccc;
+}
+
+body { margin: 0; display: flex; height: 100vh; background: var(--bg); color: var(--text); font-family: "Segoe UI", sans-serif; }
+
+.sidebar { width: 200px; padding-top: 8px; background: var(--sidebar); border-right: 1px solid var(--border); }
+.sidebar button { display: block; width: 100%; padding: 10px 16px; border: 0; border-left: 3px solid transparent;
+  background: transparent; color: var(--text); text-align: left; font: inherit; cursor: pointer; }
+.sidebar button:hover { background: var(--hover); }
+.sidebar button.active { background: var(--active); border-left-color: var(--accent); color: white; }
+
+main { flex: 1; padding: 24px; }
+h1 { margin-top: 0; font-weight: 400; }
+
+.primary { padding: 8px 16px; border: 0; background: #0e639c; color: white; font: inherit; cursor: pointer; }
+.primary:hover { background: #1177bb; }
+
+#entry-form { display: flex; gap: 8px; }
+#entry-text { flex: 1; padding: 8px; border: 1px solid var(--border); background: #3c3c3c; color: white; font: inherit; }
+#entry-text:focus { outline: 1px solid var(--accent); }
+#entry-list { padding: 0; list-style: none; }
+#entry-list li { padding: 8px 0; border-bottom: 1px solid var(--border); }
+
+input { padding: 8px; border: 1px solid var(--border); background: #3c3c3c; color: white; font: inherit; color-scheme: dark; }
+input:focus { outline: 1px solid var(--accent); }
+
+.secondary { padding: 8px 12px; border: 0; background: #3a3d41; color: white; font: inherit; cursor: pointer; }
+.secondary:hover { background: #45494e; }
+
+.day-bar { display: flex; gap: 8px; margin-bottom: 16px; }
+
+#entry-form, .entry { display: flex; gap: 8px; align-items: center; }
+#entry-text, .entry-text { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+
+#entry-list { padding: 0; list-style: none; }
+.entry { padding: 8px 0; border-bottom: 1px solid var(--border); }
+.entry-time { width: 50px; color: #858585; }
+
+textarea { padding: 8px; border: 1px solid var(--border); background: #3c3c3c; color: white; font: inherit; resize: none; }
+textarea:focus { outline: 1px solid var(--accent); }
+span.entry-text { white-space: pre-wrap; }
+
+#quick-form { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 12px; padding: 16px; }
+#quick-form textarea { flex: 1; }
+.quick-bar { display: flex; gap: 8px; }
+#cancel { margin-left: auto; }

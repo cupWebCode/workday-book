@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'">
+  <title>Notes</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <nav class="sidebar">
+    <button data-page="notes" class="active">Notes</button>
+    <button data-page="settings">Settings</button>
+  </nav>
+
+  <main>
+    <section id="notes">
+      <h1>Notes</h1>
+      <div class="day-bar">
+        <button id="prev-day" class="secondary" title="Previous day">&lt;</button>
+        <input id="day" type="date">
+        <button id="next-day" class="secondary" title="Next day">&gt;</button>
+        <button id="today" class="secondary">Today</button>
+      </div>
+      <form id="entry-form">
+        <input id="entry-text" placeholder="What did you do?" autocomplete="off">
+        <button class="primary">Add</button>
+      </form>
+      <ul id="entry-list"></ul>
+      <p id="empty-day" hidden>No entries for this day.</p>
+    </section>
+    <section id="settings" hidden>
+      <h1>Settings</h1>
+      <button id="version-btn" class="primary">Show app version</button>
+      <p id="version-text"></p>
+    </section>
+  </main>
+
+  <script src="renderer.js"></script>
+</body>
+</html>

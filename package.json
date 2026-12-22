@@ -1,0 +1,36 @@
+{
+  "name": "notes-app",
+  "version": "1.0.0",
+  "description": "Notes",
+  "author": "Ivan",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win"
+  },
+  "build": {
+    "appId": "com.ivan.notes",
+    "productName": "Notes",
+    "files": [
+        "main.js",
+        "preload.js",
+        "db.js",
+        "index.html",
+        "renderer.js",
+        "quick.html",
+        "quick.js",
+        "style.css"
+    ],
+    "npmRebuild": false,
+    "win": {
+        "target": "nsis"
+    }
+  },
+  "devDependencies": {
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0"
+  },
+  "dependencies": {
+    "better-sqlite3": "^13.2.0"
+  }
+}
