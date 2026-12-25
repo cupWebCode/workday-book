@@ -24,6 +24,16 @@ function initDb() {
   // Migration: time spent on the entry in minutes, empty if it is not set
   if (!columns.includes('minutes')) db.exec('ALTER TABLE entries ADD COLUMN minutes INTEGER');
   db.exec('CREATE UNIQUE INDEX IF NOT EXISTS entries_source_id ON entries (source_id)');
+
+  // Templates: ready-made texts that can be added to many days at once
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS templates (
+      id         INTEGER PRIMARY KEY AUTOINCREMENT,
+      text       TEXT NOT NULL,
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL
+    )
+  `);
 }
 
 // ---------- Entries: read, add, update, delete ----------
@@ -63,6 +73,76 @@ function deleteEntries(ids) {
   db.transaction(() => ids.forEach((id) => remove.run(id)))();
 }
 
+// ---------- Templates ----------
+
+// Newest first
+function listTemplates() {
+  return db.prepare('SELECT * FROM templates ORDER BY id DESC').all();
+}
+
+function getTemplate(id) {
+  return db.prepare('SELECT * FROM templates WHERE id = ?').get(id);
+}
+
+function addTemplate(text) {
+  const now = new Date().toISOString();
+  db.prepare('INSERT INTO templates (text, created_at, updated_at) VALUES (?, ?, ?)').run(text, now, now);
+}
+
+function updateTemplate(id, text) {
+  db.prepare('UPDATE templates SET text = ?, updated_at = ? WHERE id = ?').run(text, new Date().toISOString(), id);
+}
+
+function deleteTemplate(id) {
+  db.prepare('DELETE FROM templates WHERE id = ?').run(id);
+}
+
+function deleteAllTemplates() {
+  db.prepare('DELETE FROM templates').run();
+}
+
+// ---------- Templates: add an entry to many days ----------
+
+// An entry of the same day with the same text, written by hand (calendar meetings are never touched)
+function findOwnEntry(text, from, to) {
+  return db.prepare(
+    'SELECT id FROM entries WHERE text = ? AND source_id IS NULL AND happened_at >= ? AND happened_at < ? ORDER BY happened_at LIMIT 1'
+  ).get(text, from, to);
+}
+
+// For the confirmation: how many entries will be added and how many will be overwritten.
+// days: [{ happenedAt, from, to }] from templates.js
+function previewTemplateApply(text, days) {
+  const overwrite = days.filter((day) => findOwnEntry(text, day.from, day.to)).length;
+  return { add: days.length - overwrite, overwrite };
+}
+
+// Writes the text on every day. If the day already has this text, that entry gets the new time and minutes
+// (it is overwritten, not duplicated). Transaction: either all days are written or none.
+// Returns { added, updated }
+function applyTemplateEntries(text, days, minutes) {
+  const now = new Date().toISOString();
+  const insert = db.prepare(
+    'INSERT INTO entries (text, happened_at, minutes, created_at, updated_at) VALUES (?, ?, ?, ?, ?)'
+  );
+  const update = db.prepare('UPDATE entries SET happened_at = ?, minutes = ?, updated_at = ? WHERE id = ?');
+
+  return db.transaction(() => {
+    const result = { added: 0, updated: 0 };
+    days.forEach((day) => {
+      const existing = findOwnEntry(text, day.from, day.to);
+      if (existing) {
+        update.run(day.happenedAt, minutes, now, existing.id);
+        result.updated += 1;
+      } else {
+        insert.run(text, day.happenedAt, minutes, now, now);
+        result.added += 1;
+      }
+    });
+    return result;
+  })();
+}
+
 // ---------- Reminder ----------
 
 // When the latest own entry was written (not from the calendar), in milliseconds (0 if there are none)
@@ -86,4 +166,7 @@ function addMeetings(meetings) {
   ))();
 }
 
-module.exports = { initDb, addMeetings, getLastEntryTime, listEntries, getEntry, addEntry, updateEntry, deleteEntry, deleteEntries };
+module.exports = { initDb, addMeetings, getLastEntryTime, listEntries, getEntry, addEntry, updateEntry, deleteEntry, deleteEntries,
+  listTemplates, getTemplate, addTemplate, updateTemplate, deleteTemplate, deleteAllTemplates,
+  previewTemplateApply, applyTemplateEntries,
+};

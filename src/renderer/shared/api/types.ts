@@ -16,6 +16,20 @@ export interface Entry {
   minutes: number | null;
 }
 
+/** A template: a ready-made text that can be added to many days */
+export interface Template {
+  id: number;
+  text: string;
+  created_at: string;
+  updated_at: string;
+}
+
+/** Result of Apply: how many entries were added and how many existing ones were overwritten */
+export interface ApplyResult {
+  added: number;
+  updated: number;
+}
+
 /** A Google calendar as the page sees it: the secret link is never sent here */
 export interface CalendarInfo {
   id: string;
@@ -70,12 +84,32 @@ export interface Api {
   /** Opens a save dialog. Returns the file path, or null after Cancel */
   exportReport(title: string, from: string, to: string): Promise<string | null>;
 
+  /** Only for the confirmation window: sends the answer to main. Other windows are ignored by main */
+  answerConfirm(confirmed: boolean): void;
+
   // Google Calendar
   listCalendars(): Promise<CalendarInfo[]>;
   addCalendar(name: string, link: string): Promise<AddCalendarResult>;
   setCalendarEnabled(id: string, enabled: boolean): Promise<void>;
   removeCalendar(id: string): Promise<void>;
   syncCalendar(from: string, to: string): Promise<SyncResult>;
+
+  // Templates
+  listTemplates(): Promise<Template[]>;
+  addTemplate(text: string): Promise<void>;
+  updateTemplate(id: number, text: string): Promise<void>;
+  /** Shows a native confirmation. Returns false after Cancel */
+  deleteTemplate(id: number): Promise<boolean>;
+  /** Shows a native confirmation. Returns false after Cancel or if there are no templates */
+  deleteAllTemplates(): Promise<boolean>;
+  /**
+   * Adds the template text to every day from "from" to "to" (both days included) at "time" (HH:mm).
+   * An entry with the same text on a day is overwritten. Shows a native confirmation.
+   * Returns null after Cancel
+   */
+  applyTemplate(
+    id: number, from: string, to: string, time: string, minutes: number | null, skipWeekends: boolean,
+  ): Promise<ApplyResult | null>;
 }
 
 // ---------- Global ----------

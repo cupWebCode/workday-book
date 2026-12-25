@@ -22,11 +22,12 @@ export default defineConfig({
     target: 'chrome140',
     // The size warning is meant for websites. Here files load from the local disk, so the limit is higher
     chunkSizeWarningLimit: 1500,
-    // Two pages: one for each window
+    // One page for each window: main, quick entry and the confirmation dialog
     rolldownOptions: {
       input: {
         index: fromRoot('./src/renderer/index.html'),
         quick: fromRoot('./src/renderer/quick.html'),
+        confirm: fromRoot('./src/renderer/confirm.html'),
       },
     },
   },

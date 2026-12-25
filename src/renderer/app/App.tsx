@@ -10,6 +10,7 @@ import { DayPage } from '../features/day';
 import { HelpPage, type HelpTopic } from '../features/help';
 import { ReportPage } from '../features/report';
 import { SettingsPage } from '../features/settings';
+import { TemplatesPage } from '../features/templates';
 import { WeekPage } from '../features/week';
 import { AppLayout } from './AppLayout';
 import type { Page } from './pages';
@@ -72,6 +73,8 @@ export function App() {
         return <DayPage day={day} onDayChange={setDay} onOpenReport={openReport} />;
       case 'week':
         return <WeekPage weekStart={weekStart} onWeekChange={setWeekStart} onOpenDay={openDay} onOpenReport={openReport} />;
+      case 'templates':
+        return <TemplatesPage />;
       case 'report':
         return report && <ReportPage period={report.period} onBack={() => setPage(report.back)} />;
       case 'settings':

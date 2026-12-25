@@ -30,4 +30,14 @@ contextBridge.exposeInMainWorld('api', {
   syncCalendar: (from, to) => ipcRenderer.invoke('calendar:sync', from, to),
   // Updates: current status
   getUpdateStatus: () => ipcRenderer.invoke('update:get-status'),
+  // Confirmation window: the answer (true = confirmed). main accepts it only from the dialog window itself
+  answerConfirm: (confirmed) => ipcRenderer.send('confirm:answer', confirmed),
+  // Templates: texts that can be added to many days at once
+  listTemplates: () => ipcRenderer.invoke('templates:list'),
+  addTemplate: (text) => ipcRenderer.invoke('templates:add', text),
+  updateTemplate: (id, text) => ipcRenderer.invoke('templates:update', id, text),
+  deleteTemplate: (id) => ipcRenderer.invoke('templates:delete', id),
+  deleteAllTemplates: () => ipcRenderer.invoke('templates:delete-all'),
+  applyTemplate: (id, from, to, time, minutes, skipWeekends) =>
+    ipcRenderer.invoke('templates:apply', id, from, to, time, minutes, skipWeekends),
 });

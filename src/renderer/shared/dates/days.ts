@@ -19,3 +19,19 @@ export const isSameDay = (a: Dayjs | string, b: Dayjs | string) => toDayKey(a) =
 /** Date of `day` with the hours and minutes of `time`, seconds set to 0 */
 export const combineDayAndTime = (day: Dayjs, time: Dayjs) =>
   day.hour(time.hour()).minute(time.minute()).second(0).millisecond(0);
+
+/**
+ * Number of days from first to last, both included. 0 if last is before first.
+ * skipWeekends: Saturday and Sunday are not counted
+ */
+export function countDays(first: Dayjs, last: Dayjs, skipWeekends = false) {
+  const span = startOfDay(last).diff(startOfDay(first), 'day') + 1;
+  if (span <= 0) return 0;
+  if (!skipWeekends || span > 400) return span; // a very long period is rejected anyway, no need to count it
+
+  let count = 0;
+  for (let day = startOfDay(first), i = 0; i < span; day = day.add(1, 'day'), i += 1) {
+    if (day.day() !== 0 && day.day() !== 6) count += 1; // day(): 0 is Sunday
+  }
+  return count;
+}

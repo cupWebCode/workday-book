@@ -9,6 +9,8 @@ const { toText } = require('./report');
 const { showReminder, startReminders } = require('./reminder');
 const calendar = require('./calendar');
 const updater = require('./updater');
+const { buildApplyDays } = require('./templates');
+const { createConfirm } = require('./confirm');
 
 // ---------- Settings ----------
 
@@ -31,6 +33,12 @@ const webPreferences = {
   nodeIntegration: false,
   sandbox: true,
 };
+
+// Confirmation questions: our own modal window instead of the native dialog
+const confirmAction = createConfirm({
+  pageFile: path.join(__dirname, '..', '..', 'out', 'renderer', 'confirm.html'), // built by Vite
+  webPreferences,
+});
 
 // ---------- State ----------
 
@@ -58,6 +66,9 @@ function showMainWindow() {
     backgroundColor: '#1e1e1e',
     webPreferences,
   });
+  // No menu bar (File, Edit, View, Window). The menu still exists, so Ctrl+R (reload)
+  // and Ctrl+Shift+I (developer tools) keep working
+  mainWin.setMenuBarVisibility(false);
   mainWin.loadFile(path.join(__dirname, '..', '..', 'out', 'renderer', 'index.html')); // built by Vite
   mainWin.on('closed', () => { mainWin = null; });
 }
@@ -97,17 +108,15 @@ async function confirmQuickClose(event) {
   if (!quickDirty) return;
   event.preventDefault(); // stop closing until the user answers
 
-  const { response } = await dialog.showMessageBox(quickWin, {
+  const confirmed = await confirmAction(quickWin, {
     type: 'question',
     message: 'Discard this entry?',
     detail: 'The text has not been saved.',
-    buttons: ['Discard', 'Keep editing'],
-    defaultId: 1,
-    cancelId: 1,
-    noLink: true,
+    confirmLabel: 'Discard',
+    cancelLabel: 'Keep editing',
   });
 
-  if (response === 0) {
+  if (confirmed) {
     quickWin.destroy(); // closes without the 'close' event
     if (isQuitting) app.quit(); // continue the exit that was stopped above
   } else {
@@ -164,6 +173,16 @@ function checkMinutes(minutes) {
   return minutes;
 }
 
+// ---------- Texts for the confirmation windows ----------
+
+// A text in a dialog is one short line: new lines become spaces, a long text is cut
+const shorten = (text) => {
+  const line = text.replace(/\s+/g, ' ').trim();
+  return line.length > 50 ? `${line.slice(0, 50)}…` : line;
+};
+
+const plural = (count, one, many) => `${count} ${count === 1 ? one : many}`;
+
 // ---------- IPC requests: a page asks and waits for an answer (invoke / handle) ----------
 
 // App info
@@ -186,17 +205,12 @@ ipcMain.handle('entries:delete', async (event, id) => {
   const entry = db.getEntry(checkId(id));
   if (!entry) return false;
 
-  const win = BrowserWindow.fromWebContents(event.sender);
-  const { response } = await dialog.showMessageBox(win, {
-    type: 'warning',
+  const confirmed = await confirmAction(BrowserWindow.fromWebContents(event.sender), {
     message: 'Delete this entry?',
-    detail: entry.text.length > 50 ? `${entry.text.slice(0, 50)}…` : entry.text,
-    buttons: ['Delete', 'Cancel'],
-    defaultId: 1,
-    cancelId: 1,
-    noLink: true,
+    detail: shorten(entry.text),
+    confirmLabel: 'Delete',
   });
-  if (response !== 0) return false;
+  if (!confirmed) return false;
 
   db.deleteEntry(id);
   return true;
@@ -213,21 +227,78 @@ ipcMain.handle('entries:delete-all', async (event, from, to) => {
   const lastDay = formatDay(new Date(new Date(to) - 1)); // "to" is not included
   const period = firstDay === lastDay ? firstDay : `${firstDay} to ${lastDay}`;
 
-  const win = BrowserWindow.fromWebContents(event.sender);
-  const { response } = await dialog.showMessageBox(win, {
-    type: 'warning',
+  const confirmed = await confirmAction(BrowserWindow.fromWebContents(event.sender), {
     message: `Delete all entries for ${period}?`,
     detail: `Entries to delete: ${entries.length}. This cannot be undone.`,
-    buttons: ['Delete all', 'Cancel'],
-    defaultId: 1, // Enter presses Cancel
-    cancelId: 1,
-    noLink: true,
+    confirmLabel: 'Delete all',
   });
-  if (response !== 0) return false;
+  if (!confirmed) return false;
 
   // Only the entries counted in the dialog are deleted
   db.deleteEntries(entries.map((entry) => entry.id));
   return true;
+});
+
+// Templates: texts that can be added to many days at once
+ipcMain.handle('templates:list', () => db.listTemplates());
+
+ipcMain.handle('templates:add', (event, text) => db.addTemplate(checkText(text)));
+
+ipcMain.handle('templates:update', (event, id, text) => db.updateTemplate(checkId(id), checkText(text)));
+
+ipcMain.handle('templates:delete', async (event, id) => {
+  const template = db.getTemplate(checkId(id));
+  if (!template) return false;
+
+  const confirmed = await confirmAction(BrowserWindow.fromWebContents(event.sender), {
+    message: 'Delete this template?',
+    detail: shorten(template.text),
+    confirmLabel: 'Delete',
+  });
+  if (!confirmed) return false;
+
+  db.deleteTemplate(id);
+  return true;
+});
+
+ipcMain.handle('templates:delete-all', async (event) => {
+  const count = db.listTemplates().length;
+  if (count === 0) return false;
+
+  const confirmed = await confirmAction(BrowserWindow.fromWebContents(event.sender), {
+    message: 'Delete all templates?',
+    detail: `Templates to delete: ${count}. This cannot be undone.`,
+    confirmLabel: 'Delete all',
+  });
+  if (!confirmed) return false;
+
+  db.deleteAllTemplates();
+  return true;
+});
+
+// Apply: add the template to every day of a period. The days are counted here, not in the page.
+// Returns { added, updated }, or null if the user pressed Cancel in the confirmation
+ipcMain.handle('templates:apply', async (event, id, from, to, time, minutes, skipWeekends) => {
+  const template = db.getTemplate(checkId(id));
+  if (!template) throw new Error('Template not found');
+  const days = buildApplyDays(checkDate(from), checkDate(to), time, Boolean(skipWeekends));
+  if (days.length === 0) throw new Error('No days in this period');
+  const spent = checkMinutes(minutes);
+
+  // Show what will happen, including the entries that will be overwritten
+  const { overwrite } = db.previewTemplateApply(template.text, days);
+  const warning = overwrite > 0
+    ? `\n\n${plural(overwrite, 'existing entry', 'existing entries')} with the same text will be overwritten.`
+    : '';
+  const confirmed = await confirmAction(BrowserWindow.fromWebContents(event.sender), {
+    type: 'question',
+    message: `Add this entry to ${plural(days.length, 'day', 'days')}?`,
+    detail: `${shorten(template.text)}${warning}`,
+    confirmLabel: 'Apply',
+  });
+  if (!confirmed) return null;
+
+  return db.applyTemplateEntries(template.text, days, spent);
 });
 
 // Quick window: save an entry and tell the main window to refresh its list

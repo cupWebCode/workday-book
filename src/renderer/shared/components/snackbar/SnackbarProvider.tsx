@@ -34,7 +34,7 @@ export function SnackbarProvider({ children }: { children: ReactNode }) {
         autoHideDuration={HIDE_AFTER}
         // A click somewhere else does not close it, only the timer or the X
         onClose={(_event, reason) => { if (reason !== 'clickaway') setOpen(false); }}
-        anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
+        anchorOrigin={{ vertical: 'top', horizontal: 'right' }}
         className="no-print"
       >
         {message ? (
