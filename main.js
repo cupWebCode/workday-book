@@ -1,12 +1,13 @@
 // Main process: windows, tray, global shortcut, database and answers to the pages (IPC).
 const {
-  app, BrowserWindow, dialog, globalShortcut, ipcMain, Menu, nativeImage, Tray,
+  app, BrowserWindow, dialog, globalShortcut, ipcMain, Menu, nativeImage, shell, Tray,
 } = require('electron');
 const path = require('path');
 const db = require('./db');
 const fs = require('fs/promises');
 const { toText } = require('./report');
 const { showReminder, startReminders } = require('./reminder');
+const calendar = require('./calendar');
 
 // ---------- Settings ----------
 
@@ -229,10 +230,42 @@ ipcMain.handle('report:export', async (event, title, from, to) => {
   return filePath;
 });
 
+// Google Calendar: the page sees names and switches, but never the links
+ipcMain.handle('calendar:list', () => calendar.listCalendars());
+
+ipcMain.handle('calendar:add', async (event, name, link) => {
+  try {
+    await calendar.addCalendar(checkText(name), checkText(link));
+    return { ok: true };
+  } catch (error) {
+    return { error: error.message };
+  }
+});
+
+ipcMain.handle('calendar:set-enabled', (event, id, enabled) =>
+  calendar.setCalendarEnabled(checkText(id), Boolean(enabled))
+);
+
+ipcMain.handle('calendar:remove', (event, id) => calendar.removeCalendar(checkText(id)));
+
+// Sync: adds meetings of the period, returns { found, added, failed } or { error }
+ipcMain.handle('calendar:sync', async (event, from, to) => {
+  try {
+    const { meetings, failed } = await calendar.loadMeetings(checkDate(from), checkDate(to));
+    return { found: meetings.length, added: db.addMeetings(meetings), failed };
+  } catch (error) {
+    return { error: error.message };
+  }
+});
+
 // ---------- IPC events: a page tells, no answer (send / on) ----------
 
 ipcMain.on('quick:dirty', (event, dirty) => { quickDirty = Boolean(dirty); });
 ipcMain.on('quick:close', () => quickWin?.close());
+// The address is fixed here, so a page cannot open any other link
+ipcMain.on('help:open-calendar-settings', () => {
+  shell.openExternal('https://calendar.google.com/calendar/r/settings');
+});
 
 // ---------- App lifecycle ----------
 

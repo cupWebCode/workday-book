@@ -12,6 +12,14 @@ contextBridge.exposeInMainWorld('api', {
   saveQuickEntry: (text, happenedAt) => ipcRenderer.invoke('quick:save', text, happenedAt),
   setQuickDirty: (dirty) => ipcRenderer.send('quick:dirty', dirty),
   closeQuickWindow: () => ipcRenderer.send('quick:close'),
+  // Help: open Google Calendar settings in the browser
+  openCalendarSettings: () => ipcRenderer.send('help:open-calendar-settings'),
   // Report: save to a file, returns the path or null
   exportReport: (title, from, to) => ipcRenderer.invoke('report:export', title, from, to),
+  // Google Calendar: list of calendars (without links) and sync
+  listCalendars: () => ipcRenderer.invoke('calendar:list'),
+  addCalendar: (name, link) => ipcRenderer.invoke('calendar:add', name, link),
+  setCalendarEnabled: (id, enabled) => ipcRenderer.invoke('calendar:set-enabled', id, enabled),
+  removeCalendar: (id) => ipcRenderer.invoke('calendar:remove', id),
+  syncCalendar: (from, to) => ipcRenderer.invoke('calendar:sync', from, to),
 });

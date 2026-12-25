@@ -291,6 +291,80 @@ $('#version-btn').addEventListener('click', async () => {
   $('#version-text').textContent = `Version: ${await window.api.getVersion()}`;
 });
 
+// ---------- Google Calendar: sync for a day or a week ----------
+
+// view is 'day' or 'week': the beginning of the ids of the button and its status
+async function syncCalendar(view, from, daysCount) {
+  const button = $(`#${view}-sync`);
+  const status = $(`#${view}-sync-status`);
+  const period = daysCount > 1 ? `the week of ${toDateText(from)}` : toDateText(from);
+
+  button.disabled = true;
+  status.textContent = 'Loading meetings...';
+  const { found, added, failed, error } = await window.api.syncCalendar(
+    from.toISOString(), addDays(from, daysCount).toISOString()
+  );
+  button.disabled = false;
+
+  if (error) status.textContent = error;
+  else if (found === 0) status.textContent = `No meetings for ${period}.`;
+  else status.textContent = `Meetings for ${period}: ${found}, new: ${added}.`;
+  if (failed?.length) status.textContent += ` Could not load: ${failed.join(', ')}.`;
+
+  if (!entryList.querySelector('form')) renderEntries(); // skip while a row is being edited
+  if (!$('#week-view').hidden) renderWeek();
+}
+
+$('#day-sync').addEventListener('click', () => syncCalendar('day', selectedDay(), 1));
+$('#week-sync').addEventListener('click', () => syncCalendar('week', weekStart, 7));
+
+// ---------- Google Calendar: list in Settings ----------
+
+async function renderCalendars() {
+  const calendars = await window.api.listCalendars();
+  $('#calendar-list').replaceChildren(...calendars.map(createCalendarRow));
+}
+
+// One calendar: switch, name and Remove
+function createCalendarRow(calendar) {
+  const checkbox = createElement('input', { type: 'checkbox', checked: calendar.enabled });
+  const label = createElement('label', {}, checkbox, calendar.name);
+  const removeBtn = createElement('button', { className: 'secondary', textContent: 'Remove' });
+
+  checkbox.addEventListener('change', () => window.api.setCalendarEnabled(calendar.id, checkbox.checked));
+  removeBtn.addEventListener('click', async () => {
+    await window.api.removeCalendar(calendar.id);
+    await renderCalendars();
+  });
+  return createElement('li', { className: 'entry' }, label, removeBtn);
+}
+
+// Add a new calendar
+$('#calendar-form').addEventListener('submit', async (event) => {
+  event.preventDefault();
+  const name = $('#calendar-name').value.trim();
+  const link = $('#calendar-link').value.trim();
+  if (!name || !link) return;
+
+  const { error } = await window.api.addCalendar(name, link);
+  $('#calendar-status').textContent = error ?? '';
+  if (error) return;
+  $('#calendar-form').reset();
+  await renderCalendars();
+});
+
+renderCalendars();
+
+// ---------- Help ----------
+
+// From Settings: open Help on the calendar topic
+$('#calendar-help').addEventListener('click', () => {
+  $('#help-calendar').open = true;
+  showPage('help-view');
+});
+
+$('#open-calendar-settings').addEventListener('click', () => window.api.openCalendarSettings());
+
 // ---------- Subscriptions: events from main ----------
 
 // The quick window saved an entry: refresh the lists

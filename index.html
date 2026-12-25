@@ -13,6 +13,7 @@
     <button data-page="day-view">Day</button>
     <button data-page="week-view">Week</button>
     <button data-page="settings-view">Settings</button>
+    <button data-page="help-view">Help</button>
   </nav>
 
   <main>
@@ -24,8 +25,10 @@
         <input id="day" type="date">
         <button id="next-day" class="secondary" title="Next day">&gt;</button>
         <button id="today" class="secondary">Today</button>
-        <button id="day-report" class="primary push-right">Generate report</button>
+        <button id="day-sync" class="secondary push-right">Sync calendar</button>
+        <button id="day-report" class="primary">Generate report</button>
       </div>
+      <p id="day-sync-status" class="muted sync-status"></p>
       <form id="entry-form">
         <input id="entry-text" placeholder="What did you do?" autocomplete="off">
         <button class="primary">Add</button>
@@ -41,8 +44,10 @@
         <button id="prev-week" class="secondary" title="Previous week">&lt;</button>
         <button id="next-week" class="secondary" title="Next week">&gt;</button>
         <button id="this-week" class="secondary">This week</button>
-        <button id="week-report" class="primary push-right">Generate report</button>
+        <button id="week-sync" class="secondary push-right">Sync calendar</button>
+        <button id="week-report" class="primary">Generate report</button>
       </div>
+      <p id="week-sync-status" class="muted sync-status"></p>
       <div id="week-cards"></div>
     </section>
 
@@ -66,7 +71,34 @@
       <h1>Settings</h1>
       <button id="version-btn" class="primary">Show app version</button>
       <p id="version-text"></p>
+      <h2>Google Calendar</h2>
+      <ul id="calendar-list"></ul>
+      <form id="calendar-form" class="toolbar">
+        <input id="calendar-name" placeholder="Name, for example Work" autocomplete="off" required>
+        <input id="calendar-link" type="password" placeholder="Secret address in iCal format" autocomplete="off" required>
+        <button class="primary">Add calendar</button>
+      </form>
+      <p id="calendar-status" class="muted"></p>
+      <button id="calendar-help" class="secondary">Where do I find the address?</button>
     </section>
+
+   <!-- Help: how to use the app. Each topic opens on click -->
+  <section id="help-view" hidden>
+    <h1>Help</h1>
+
+    <details id="help-calendar" open>
+      <summary>Connect Google Calendar</summary>
+      <ol>
+        <li>Open Google Calendar settings:
+          <button id="open-calendar-settings" class="secondary">Open in browser</button></li>
+        <li>On the left, under <b>Settings for my calendars</b>, choose a calendar.</li>
+        <li>Scroll to <b>Integrate calendar</b>.</li>
+        <li>Copy <b>Secret address in iCal format</b>.</li>
+        <li>Here, open <b>Settings</b>, enter a name, paste the address and press <b>Add calendar</b>.</li>
+      </ol>
+      <p>Do not share this address: anyone who has it can see your calendar.</p>
+    </details>
+  </section>
 
     <!-- Dashboard: summary cards for today, this week and last week -->
     <section id="dashboard-view" hidden>
