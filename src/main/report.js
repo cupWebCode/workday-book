@@ -6,7 +6,7 @@ const toDate = (date) => date.toLocaleDateString('en-GB', {
 const toTime = (date) => date.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
 
 // Time spent: 30 -> "30 min", 60 -> "1 h", 90 -> "1 h 30 min".
-// The same function is in renderer.js: a page cannot use require
+// The same function is in src/renderer/shared/dates/duration.ts: a page cannot use require
 function toDuration(minutes) {
   const hours = Math.floor(minutes / 60);
   const rest = minutes % 60;

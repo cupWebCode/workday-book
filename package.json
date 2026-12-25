@@ -3,28 +3,21 @@
   "version": "1.5.6",
   "description": "Notes",
   "author": "Ivan",
-  "main": "main.js",
+  "main": "src/main/main.js",
   "scripts": {
-    "start": "electron .",
-    "dist": "electron-builder --win --publish never",
-    "release": "electron-builder --win --publish always"
+    "build": "tsc -p tsconfig.json && vite build",
+    "watch": "vite build --watch",
+    "start": "npm run build && electron .",
+    "dist": "npm run build && electron-builder --win --publish never",
+    "release": "npm run build && electron-builder --win --publish always"
   },
   "build": {
     "appId": "com.ivan.notes",
     "productName": "Notes",
     "files": [
-      "main.js",
-      "preload.js",
-      "db.js",
-      "index.html",
-      "renderer.js",
-      "quick.html",
-      "quick.js",
-      "style.css",
-      "report.js",
-      "reminder.js",
-      "calendar.js",
-      "updater.js"
+      "src/main/**/*",
+      "src/preload/**/*",
+      "out/renderer/**/*"
     ],
     "npmRebuild": false,
     "directories": {
@@ -43,8 +36,21 @@
     }
   },
   "devDependencies": {
+    "@emotion/react": "^11.14.0",
+    "@emotion/styled": "^11.14.1",
+    "@mui/icons-material": "^9.6.0",
+    "@mui/material": "^9.6.0",
+    "@mui/x-date-pickers": "^9.20.0",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.4.0",
+    "dayjs": "^1.11.23",
     "electron": "^45.8.2",
-    "electron-builder": "^26.18.0"
+    "electron-builder": "^26.18.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6"
   },
   "dependencies": {
     "better-sqlite3": "^13.2.0",

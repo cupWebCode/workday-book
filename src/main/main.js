@@ -26,7 +26,7 @@ const TRAY_ICON = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgAgMAAAA
 
 // Security settings, the same for both windows
 const webPreferences = {
-  preload: path.join(__dirname, 'preload.js'),
+  preload: path.join(__dirname, '..', 'preload', 'preload.js'),
   contextIsolation: true,
   nodeIntegration: false,
   sandbox: true,
@@ -58,7 +58,7 @@ function showMainWindow() {
     backgroundColor: '#1e1e1e',
     webPreferences,
   });
-  mainWin.loadFile(path.join(__dirname, 'index.html'));
+  mainWin.loadFile(path.join(__dirname, '..', '..', 'out', 'renderer', 'index.html')); // built by Vite
   mainWin.on('closed', () => { mainWin = null; });
 }
 
@@ -86,7 +86,7 @@ function openQuickWindow() {
     webPreferences,
   });
   quickWin.removeMenu();
-  quickWin.loadFile(path.join(__dirname, 'quick.html'));
+  quickWin.loadFile(path.join(__dirname, '..', '..', 'out', 'renderer', 'quick.html')); // built by Vite
   quickWin.once('ready-to-show', () => quickWin.show());
   quickWin.on('close', confirmQuickClose);
   quickWin.on('closed', () => { quickWin = null; });
@@ -237,7 +237,7 @@ ipcMain.handle('quick:save', (event, text, happenedAt, minutes) => {
   mainWin?.webContents.send('entries:changed'); // main -> renderer
 });
 
-// The current page as PDF, with print styles from style.css.
+// The current page as PDF, with print styles from src/renderer/shared/theme/PrintStyles.tsx.
 // The window background fills the page margins, so it is white while printing
 async function printReport(win) {
   win.setBackgroundColor('#ffffff');
