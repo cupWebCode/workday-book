@@ -1,0 +1,33 @@
+# Builds the Windows installer and publishes it in GitHub Releases.
+# Starts when a version tag is pushed, for example v1.5.0
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+
+# Allows the job to create a release in this repository
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      # 1. Download the code of the tag
+      - uses: actions/checkout@v7
+
+      # 2. Install Node.js
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+
+      # 3. Install exactly the versions from package-lock.json.
+      # Ready-made files are already in the packages, so install scripts are not needed
+      - run: npm ci --ignore-scripts
+
+      # 4. Build the installer and upload it to Releases
+      - run: npm run release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }} # GitHub creates this token for each run
