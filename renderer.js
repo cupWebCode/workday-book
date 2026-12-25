@@ -365,6 +365,30 @@ $('#calendar-help').addEventListener('click', () => {
 
 $('#open-calendar-settings').addEventListener('click', () => window.api.openCalendarSettings());
 
+// ---------- Settings: updates ----------
+
+// Text for each state from updater.js
+const updateTexts = {
+  idle: () => '',
+  dev: () => 'Updates work only in the installed app.',
+  checking: () => 'Checking for updates...',
+  latest: () => 'You have the latest version.',
+  downloading: ({ version, percent }) => `Downloading version ${version}: ${percent}%`,
+  ready: ({ version }) => `Version ${version} is ready. It will be installed after a restart.`,
+  error: () => 'Could not check for updates. Try again later.',
+};
+
+function renderUpdateStatus(status) {
+  $('#update-status').textContent = updateTexts[status.state](status);
+  $('#update-check').disabled = ['dev', 'checking', 'downloading'].includes(status.state);
+  $('#update-check').hidden = status.state === 'ready';
+  $('#update-install').hidden = status.state !== 'ready';
+}
+
+$('#update-check').addEventListener('click', () => window.api.checkForUpdates());
+$('#update-install').addEventListener('click', () => window.api.installUpdate());
+window.api.getUpdateStatus().then(renderUpdateStatus);
+
 // ---------- Subscriptions: events from main ----------
 
 // The quick window saved an entry: refresh the lists
@@ -373,6 +397,9 @@ window.api.onEntriesChanged(() => {
   if (!$('#week-view').hidden) renderWeek();
   if (!$('#dashboard-view').hidden) renderDashboard();
 });
+
+// Update status changed
+window.api.onUpdateStatus(renderUpdateStatus);
 
 // ---------- Start ----------
 

@@ -8,6 +8,7 @@ const fs = require('fs/promises');
 const { toText } = require('./report');
 const { showReminder, startReminders } = require('./reminder');
 const calendar = require('./calendar');
+const updater = require('./updater');
 
 // ---------- Settings ----------
 
@@ -112,6 +113,14 @@ async function confirmQuickClose(event) {
   } else {
     isQuitting = false;
   }
+}
+
+// ---------- Updates ----------
+
+// Restart into the new version, but never lose unsaved text in the quick window
+function restartToUpdate() {
+  if (quickWin && quickDirty) openQuickWindow();
+  else updater.installUpdate();
 }
 
 // ---------- Tray ----------
@@ -258,10 +267,17 @@ ipcMain.handle('calendar:sync', async (event, from, to) => {
   }
 });
 
+// Updates: current status, for example { state: 'downloading', version: '1.6.0', percent: 40 }
+ipcMain.handle('update:get-status', () => updater.getStatus());
+
 // ---------- IPC events: a page tells, no answer (send / on) ----------
 
 ipcMain.on('quick:dirty', (event, dirty) => { quickDirty = Boolean(dirty); });
 ipcMain.on('quick:close', () => quickWin?.close());
+// Updates: buttons in Settings
+ipcMain.on('update:check', () => updater.checkForUpdates());
+ipcMain.on('update:install', restartToUpdate);
+
 // The address is fixed here, so a page cannot open any other link
 ipcMain.on('help:open-calendar-settings', () => {
   shell.openExternal('https://calendar.google.com/calendar/r/settings');
@@ -280,6 +296,7 @@ if (!app.requestSingleInstanceLock()) {
     db.initDb();
     createTray();
     startReminders(openQuickWindow);
+    updater.startUpdater((status) => mainWin?.webContents.send('update:status', status), restartToUpdate);
     showMainWindow();
 
     if (!globalShortcut.register(QUICK_SHORTCUT, openQuickWindow)) {

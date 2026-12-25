@@ -7,6 +7,8 @@ contextBridge.exposeInMainWorld('api', {
   updateEntry: (id, text, happenedAt) => ipcRenderer.invoke('entries:update', id, text, happenedAt),
   deleteEntry: (id) => ipcRenderer.invoke('entries:delete', id),
   onEntriesChanged: (callback) => ipcRenderer.on('entries:changed', () => callback()),
+  // Settings: called when the update status has changed
+  onUpdateStatus: (callback) => ipcRenderer.on('update:status', (event, status) => callback(status)),
 
   // Quick entry window
   saveQuickEntry: (text, happenedAt) => ipcRenderer.invoke('quick:save', text, happenedAt),
@@ -14,6 +16,9 @@ contextBridge.exposeInMainWorld('api', {
   closeQuickWindow: () => ipcRenderer.send('quick:close'),
   // Help: open Google Calendar settings in the browser
   openCalendarSettings: () => ipcRenderer.send('help:open-calendar-settings'),
+  // Updates: buttons in Settings
+  checkForUpdates: () => ipcRenderer.send('update:check'),
+  installUpdate: () => ipcRenderer.send('update:install'),
   // Report: save to a file, returns the path or null
   exportReport: (title, from, to) => ipcRenderer.invoke('report:export', title, from, to),
   // Google Calendar: list of calendars (without links) and sync
@@ -22,4 +27,6 @@ contextBridge.exposeInMainWorld('api', {
   setCalendarEnabled: (id, enabled) => ipcRenderer.invoke('calendar:set-enabled', id, enabled),
   removeCalendar: (id) => ipcRenderer.invoke('calendar:remove', id),
   syncCalendar: (from, to) => ipcRenderer.invoke('calendar:sync', from, to),
+  // Updates: current status
+  getUpdateStatus: () => ipcRenderer.invoke('update:get-status'),
 });

@@ -1,6 +1,6 @@
 {
   "name": "notes-app",
-  "version": "1.4.0",
+  "version": "1.5.0",
   "description": "Notes",
   "author": "Ivan",
   "main": "main.js",
@@ -23,7 +23,8 @@
       "style.css",
       "report.js",
       "reminder.js",
-      "calendar.js"
+      "calendar.js",
+      "updater.js"
     ],
     "npmRebuild": false,
     "directories": {
@@ -47,6 +48,7 @@
   },
   "dependencies": {
     "better-sqlite3": "^13.2.0",
+    "electron-updater": "^6.8.11",
     "node-ical": "^0.27.7"
   }
 }
