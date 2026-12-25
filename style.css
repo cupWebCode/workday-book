@@ -110,3 +110,7 @@ h2 { margin-top: 32px; font-weight: 400; }
 #help-view summary:hover { color: white; }
 #help-view ol { margin-top: 0; }
 #help-view kbd { padding: 2px 6px; border: 1px solid var(--border); background: #3c3c3c; font: inherit; }
+
+/* Dangerous action: red and a bit apart from the other buttons */
+.danger { padding: 8px 12px; margin-left: 16px; border: 0; background: #c72e2e; color: white; font: inherit; cursor: pointer; }
+.danger:hover:enabled { background: #e03c3c; }

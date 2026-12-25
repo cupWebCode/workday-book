@@ -67,6 +67,7 @@ async function renderEntries() {
   const entries = await loadEntries(selectedDay(), addDays(selectedDay(), 1));
   entryList.replaceChildren(...entries.map(createRow));
   $('#empty-day').hidden = entries.length > 0;
+  $('#day-delete-all').disabled = entries.length === 0; // nothing to delete
 }
 
 function openDay(date) {
@@ -145,6 +146,7 @@ async function renderWeek() {
   const days = [0, 1, 2, 3, 4, 5, 6].map((shift) => addDays(weekStart, shift));
 
   $('#week-title').textContent = `Week of ${toDateText(weekStart)}`;
+  $('#week-delete-all').disabled = entries.length === 0; // nothing to delete
   $('#week-cards').replaceChildren(...days.map((day) =>
     createDayCard(day, entries.filter((entry) => toDay(new Date(entry.happened_at)) === toDay(day)))
   ));
@@ -182,6 +184,20 @@ $('#prev-week').addEventListener('click', () => openWeek(addDays(weekStart, -7))
 $('#next-week').addEventListener('click', () => openWeek(addDays(weekStart, 7)));
 $('#this-week').addEventListener('click', () => openWeek(new Date()));
 $('#week-report').addEventListener('click', () => openReport(weekStart, 7, 'week-view'));
+
+// ---------- Delete all: entries of a day or a week ----------
+
+async function deleteAll(from, daysCount) {
+  // main asks for a confirmation and returns false after Cancel
+  const deleted = await window.api.deleteAllEntries(from.toISOString(), addDays(from, daysCount).toISOString());
+  if (!deleted) return;
+
+  await renderEntries();
+  if (!$('#week-view').hidden) await renderWeek();
+}
+
+$('#day-delete-all').addEventListener('click', () => deleteAll(selectedDay(), 1));
+$('#week-delete-all').addEventListener('click', () => deleteAll(weekStart, 7));
 
 // ---------- Report: table for a day or a week ----------
 

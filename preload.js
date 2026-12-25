@@ -6,6 +6,7 @@ contextBridge.exposeInMainWorld('api', {
   addEntry: (text, happenedAt) => ipcRenderer.invoke('entries:add', text, happenedAt),
   updateEntry: (id, text, happenedAt) => ipcRenderer.invoke('entries:update', id, text, happenedAt),
   deleteEntry: (id) => ipcRenderer.invoke('entries:delete', id),
+  deleteAllEntries: (from, to) => ipcRenderer.invoke('entries:delete-all', from, to),
   onEntriesChanged: (callback) => ipcRenderer.on('entries:changed', () => callback()),
   // Settings: called when the update status has changed
   onUpdateStatus: (callback) => ipcRenderer.on('update:status', (event, status) => callback(status)),

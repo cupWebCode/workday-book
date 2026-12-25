@@ -53,6 +53,13 @@ function deleteEntry(id) {
   db.prepare('DELETE FROM entries WHERE id = ?').run(id);
 }
 
+// Deletes several entries at once.
+// Transaction: either all of them are deleted or none
+function deleteEntries(ids) {
+  const remove = db.prepare('DELETE FROM entries WHERE id = ?');
+  db.transaction(() => ids.forEach((id) => remove.run(id)))();
+}
+
 // ---------- Reminder ----------
 
 // When the latest own entry was written (not from the calendar), in milliseconds (0 if there are none)
@@ -76,4 +83,4 @@ function addMeetings(meetings) {
   ))();
 }
 
-module.exports = { initDb, addMeetings, getLastEntryTime, listEntries, getEntry, addEntry, updateEntry, deleteEntry };
+module.exports = { initDb, addMeetings, getLastEntryTime, listEntries, getEntry, addEntry, updateEntry, deleteEntry, deleteEntries };

@@ -195,6 +195,34 @@ ipcMain.handle('entries:delete', async (event, id) => {
   return true;
 });
 
+// Delete all entries of a period (a day or a week), after a confirmation
+ipcMain.handle('entries:delete-all', async (event, from, to) => {
+  const entries = db.listEntries(checkDate(from), checkDate(to));
+  if (entries.length === 0) return false;
+
+  // "25 December 2026" for a day, "21 December 2026 to 27 December 2026" for a week
+  const formatDay = (date) => date.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
+  const firstDay = formatDay(new Date(from));
+  const lastDay = formatDay(new Date(new Date(to) - 1)); // "to" is not included
+  const period = firstDay === lastDay ? firstDay : `${firstDay} to ${lastDay}`;
+
+  const win = BrowserWindow.fromWebContents(event.sender);
+  const { response } = await dialog.showMessageBox(win, {
+    type: 'warning',
+    message: `Delete all entries for ${period}?`,
+    detail: `Entries to delete: ${entries.length}. This cannot be undone.`,
+    buttons: ['Delete all', 'Cancel'],
+    defaultId: 1, // Enter presses Cancel
+    cancelId: 1,
+    noLink: true,
+  });
+  if (response !== 0) return false;
+
+  // Only the entries counted in the dialog are deleted
+  db.deleteEntries(entries.map((entry) => entry.id));
+  return true;
+});
+
 // Quick window: save an entry and tell the main window to refresh its list
 ipcMain.handle('quick:save', (event, text, happenedAt) => {
   db.addEntry(checkText(text), checkDate(happenedAt));

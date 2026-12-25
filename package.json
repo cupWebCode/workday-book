@@ -1,6 +1,6 @@
 {
   "name": "notes-app",
-  "version": "1.5.1",
+  "version": "1.5.2",
   "description": "Notes",
   "author": "Ivan",
   "main": "main.js",
