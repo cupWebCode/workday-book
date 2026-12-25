@@ -1,72 +1,33 @@
-Если сейчас будний день с 9 до 18 и с последней записи или последнего напоминания прошло два часа, выскакивает уведомление. Если ты отошёл от компа, ждёт, пока вернёшься.
-============
+# Workday Book
 
-Ядро Electron
+A desktop app for keeping a daily work log and turning it into reports.
 
-Main (Be)
-Renderer (FE)
-Preload (Angular-сервис с HttpClient. Через него фронт ходит в бэкенд, и в нём есть только те методы, которые ты сам туда написал.)
-IPC (e.g. REST API  между Main и Renderer через Preload )
+## Features
 
-
-+ 1 Main process: Node.js-часть,  один запуск программы. Создаёт окна, работает с файлами и системой.
-    - Движок хромиум - рендерер построин на базе движка хромиум (тотже что и в браузере)
-+ 2 Renderer process: веб-страница в окне, здесь живёт UI.
-3 Preload и contextBridge: мост между ними. Даёт странице только разрешённые функции.
-    Скрипт который запускается перед страницей. Выдаёт странице набор разрешённых функций для работы с файловой системой.
-    contextBridge - мост через изоляцию
-
-4 IPC: обмен сообщениями между renderer и main. Например, UI просит прочитать файл.
-5 Безопасность: contextIsolation, sandbox, выключенный nodeIntegration. Чтобы чужой код на странице не добрался до системы.
-    contextIsolation - включает саму изоляцию, разделяет два мира. И contextBridge работает только когда она включена.
-        А если её выключить, мир становится один. Тогда страница видит всё, что есть в preload
-        стена внутри renderer, между страницей и preload. Работает на уровне JavaScript.
-    sandbox - это ограничение прав, которое операционная система накладывает на весь процесс renderer..
-            Вкладка работает в песочнице, а за любым доступом к системе обращается к главному процессу браузера.
-            В Electron то же самое: renderer в песочнице, а файлами занимается main.
-        стена вокруг всего renderer, между ним и компьютером. Работает на уровне операционной системы.
-        защищает систему даже если Renderer взломали.
-    выключенный nodeIntegration - это настройка окна, которая решает, доступен ли Node.js прямо в коде страницы. Выключен значит, что страница работает как обычный сайт в браузере: без require, fs и process.
-
-Выпуск приложения
-
-6 Packaging: electron-builder или Electron Forge. Собирают установщики для Windows, macOS и Linux.
-7 Подпись кода: подтверждает, кто выпустил приложение, чтобы Windows и macOS не блокировали его и не пугали предупреждениями.
-8 Автообновление: каналы (beta, stable), постепенная раскатка на часть пользователей, откат при проблемах.
--------------------------------------
-9 CI/CD, GitHub Actions: автоматически собирает, тестирует и выпускает версии под все три системы.
-
-Нативная часть и поддержка
-
-10 Нативные модули, N-API: подключают код на C++ к Node.js, когда возможностей JavaScript не хватает.
-11 Диагностика падений: crashReporter и минидампы. Помогают понять, почему приложение упало у пользователя.
-
-Общая база
-
-12 Node.js и TypeScript: event loop, async/await, файлы, потоки. Main process нельзя блокировать, иначе зависнет всё приложение.
-13 Тесты: unit-тесты для логики, Playwright для проверки всего приложения.
-
-# HOT KEYS
-ctrl+alt+n
-
-# Build app
-npm run dist
-npx electron-builder --win --config.directories.output=release
-
-# Links
-https://aistudio.google.com/
-
-# DB
-C:\Users\Ihor\AppData\Roaming\notes-app
-%APPDATA%\notes-app\notes.db
-
-%APPDATA%\notes-app-dev
+- Entries by day and by week
+- Quick entry from any app: `Ctrl + Alt + N`
+- Meetings from Google Calendar, several calendars at once
+- Daily and weekly reports, export to PDF and text
+- Reminder if nothing has been written for two hours
+- Works in the tray
 
 
-# FAQ:
-канал - аналог эндпоинт
-    ipcRenderer - шлёт запрос в канал
-    ipcMain.handle - принимает запрос на стороне Main (BE)
-tauri
+## Install
 
-powerMonitor - знает, сколько времени пользователь не трогал мышь и клавиатуру.
+Download the latest `Notes-Setup` file from Releases and run it (Windows only).
+The app is not signed, so Windows may show a warning on the first start.
+
+## Development
+
+```
+npm install
+npm start
+```
+
+`npm run dist` builds the installer into the `release` folder.
+
+## How it works
+
+- **main**: windows, tray, shortcut, database, calendar sync
+- **preload**: a small API for the pages (`window.api`)
+- **renderer**: user interface, no access to Node.js
