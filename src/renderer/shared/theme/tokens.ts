@@ -30,6 +30,7 @@ export const printColors = {
   text: '#000000',
   headerBackground: '#f0f0f0',
   dayBackground: '#e0e0e0',
+  weekBackground: '#c8d6e5', // total of a week in a long report
   border: '#bbbbbb',
 } as const;
 

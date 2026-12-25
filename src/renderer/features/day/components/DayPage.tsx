@@ -3,6 +3,8 @@ import Typography from '@mui/material/Typography';
 import type { Dayjs } from 'dayjs';
 import { DurationText } from '../../../shared/components/DurationText';
 import { PageHeader } from '../../../shared/components/PageHeader';
+import { useSnackbar } from '../../../shared/components/snackbar/SnackbarContext';
+import { useTemplateList } from '../../../shared/hooks/useTemplateList';
 import { sumMinutes, WORKDAY_MINUTES } from '../../../shared/dates/duration';
 import type { Period } from '../../../shared/dates/period';
 import { useDayEntries } from '../hooks/useDayEntries';
@@ -19,6 +21,18 @@ interface DayPageProps {
 export function DayPage({ day, onDayChange, onOpenReport }: DayPageProps) {
   const dayEntries = useDayEntries(day);
   const { entries, loaded, period } = dayEntries;
+  const { templates, addText } = useTemplateList();
+  const { showMessage } = useSnackbar();
+
+  // The text of an entry becomes a template, unless the same text is one already
+  async function addToTemplates(text: string) {
+    try {
+      const added = await addText(text);
+      showMessage(added ? 'Added to templates' : 'Already in templates', added ? 'success' : 'info');
+    } catch {
+      showMessage('Could not add the template.', 'error');
+    }
+  }
 
   return (
     <>
@@ -31,17 +45,18 @@ export function DayPage({ day, onDayChange, onOpenReport }: DayPageProps) {
           period={period}
           onDayChange={onDayChange}
           onSynced={dayEntries.refresh}
-          onReport={() => onOpenReport(period)}
+          onOpenReport={onOpenReport}
           onDeleteAll={dayEntries.removeAll}
           canDeleteAll={entries.length > 0}
         />
       </PageHeader>
 
-      <EntryForm onAdd={dayEntries.add} />
+      <EntryForm suggestions={templates.map((template) => template.text)} onAdd={dayEntries.add} />
 
       <EntryList
         entries={entries}
         editingId={dayEntries.editingId}
+        onAddToTemplates={addToTemplates}
         onEdit={dayEntries.startEdit}
         onCancelEdit={dayEntries.cancelEdit}
         onSave={dayEntries.save}

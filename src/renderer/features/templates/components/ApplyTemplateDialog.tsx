@@ -14,16 +14,17 @@ import FormHelperText from '@mui/material/FormHelperText';
 import Stack from '@mui/material/Stack';
 import Switch from '@mui/material/Switch';
 import Typography from '@mui/material/Typography';
-import { DatePicker } from '@mui/x-date-pickers/DatePicker';
 import { TimePicker } from '@mui/x-date-pickers/TimePicker';
 import dayjs, { type Dayjs } from 'dayjs';
 import type { ApplyResult, Template } from '../../../shared/api/types';
 import { MinutesField } from '../../../shared/components/MinutesField';
+import { PeriodFields } from '../../../shared/components/PeriodFields';
 import { useSnackbar } from '../../../shared/components/snackbar/SnackbarContext';
-import { countDays, startOfDay } from '../../../shared/dates/days';
+import { startOfDay } from '../../../shared/dates/days';
 import { parseMinutes } from '../../../shared/dates/duration';
 import { TIME_FORMAT } from '../../../shared/dates/format';
-import { DEFAULT_APPLY_HOUR, MAX_APPLY_DAYS } from '../constants';
+import { checkPeriod } from '../../../shared/dates/period';
+import { DEFAULT_APPLY_HOUR } from '../constants';
 
 interface ApplyTemplateDialogProps {
   template: Template;
@@ -48,16 +49,9 @@ export function ApplyTemplateDialog({ template, onClose }: ApplyTemplateDialogPr
 
   // ---------- Checks: Apply is disabled while something is wrong ----------
 
-  const datesValid = Boolean(from?.isValid() && to?.isValid());
-  const span = datesValid ? countDays(from!, to!) : 0; // days of the period, weekends included
-  const count = datesValid ? countDays(from!, to!, skipWeekends) : 0;
-
-  let problem = '';
-  if (datesValid && span === 0) problem = 'The end date is before the start date.';
-  else if (span > MAX_APPLY_DAYS) problem = `The period is longer than ${MAX_APPLY_DAYS} days.`;
-  else if (datesValid && count === 0) problem = 'There are no days to add: only weekends are selected.';
-
-  const isValid = datesValid && Boolean(time?.isValid()) && problem === '';
+  const period = checkPeriod(from, to, { skipWeekends });
+  const problem = period.problem;
+  const isValid = period.valid && Boolean(time?.isValid());
 
   // ---------- Apply ----------
 
@@ -105,21 +99,7 @@ export function ApplyTemplateDialog({ template, onClose }: ApplyTemplateDialogPr
             {template.text}
           </Typography>
 
-          <Stack direction="row" spacing={2}>
-            <DatePicker
-              label="From"
-              value={from}
-              onChange={setFrom}
-              slotProps={{ textField: { size: 'small', fullWidth: true } }}
-            />
-            <DatePicker
-              label="To"
-              value={to}
-              onChange={setTo}
-              minDate={from?.isValid() ? from : undefined}
-              slotProps={{ textField: { size: 'small', fullWidth: true } }}
-            />
-          </Stack>
+          <PeriodFields from={from} to={to} onFromChange={setFrom} onToChange={setTo} />
 
           <Stack direction="row" spacing={2}>
             <TimePicker

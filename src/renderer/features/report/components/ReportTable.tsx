@@ -1,4 +1,5 @@
 // Report table: Time, Task, Spent. A week report has a header row for each day.
+// A report of several weeks (Monday to Sunday) also has a total row after each week.
 // The last row is the total time, only if at least one entry has it.
 // '@media print' rules keep the table readable in the PDF: black text, light borders, white page
 import type { ReactNode } from 'react';
@@ -8,7 +9,7 @@ import TableCell from '@mui/material/TableCell';
 import TableHead from '@mui/material/TableHead';
 import TableRow from '@mui/material/TableRow';
 import type { Entry } from '../../../shared/api/types';
-import { isSameDay } from '../../../shared/dates/days';
+import { isSameDay, startOfWeek } from '../../../shared/dates/days';
 import { sumMinutes, toDuration } from '../../../shared/dates/duration';
 import { toLongDate, toTime } from '../../../shared/dates/format';
 import { colors, printColors } from '../../../shared/theme/tokens';
@@ -32,6 +33,15 @@ const dayRowSx = {
   color: colors.textStrong,
   '@media print': { ...cellSx['@media print'], backgroundColor: printColors.dayBackground },
 };
+// Total of one week: bigger, bold and coloured, so the weeks are easy to tell apart
+const weekTotalSx = {
+  ...headerSx,
+  fontSize: '1rem',
+  fontWeight: 700,
+  backgroundColor: colors.accent,
+  color: colors.textStrong,
+  '@media print': { ...cellSx['@media print'], backgroundColor: printColors.weekBackground },
+};
 const textSx = { ...cellSx, whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' };
 const spentSx = { width: 110, whiteSpace: 'nowrap' };
 
@@ -45,9 +55,27 @@ interface ReportTableProps {
 
 export function ReportTable({ entries, groupByDay }: ReportTableProps) {
   const rows: ReactNode[] = [];
+  const weekKey = (entry: Entry) => startOfWeek(entry.happened_at).valueOf();
+  // With one week only, its total would repeat the final one
+  const weekTotals = groupByDay && new Set(entries.map(weekKey)).size > 1;
+
+  // Total row of the week that ends with entries[last]
+  const addWeekTotal = (last: number) => {
+    const key = weekKey(entries[last]);
+    let sum = 0;
+    for (let i = last; i >= 0 && weekKey(entries[i]) === key; i--) sum += entries[i].minutes ?? 0;
+    if (sum === 0) return;
+    rows.push(
+      <TableRow key={`week-${entries[last].id}`}>
+        <TableCell component="th" colSpan={2} sx={weekTotalSx}>Week total</TableCell>
+        <TableCell component="th" sx={{ ...weekTotalSx, ...spentSx }}>{toDuration(sum)}</TableCell>
+      </TableRow>,
+    );
+  };
 
   entries.forEach((entry, index) => {
     const previous = entries[index - 1];
+    if (weekTotals && previous && weekKey(previous) !== weekKey(entry)) addWeekTotal(index - 1);
     if (groupByDay && (!previous || !isSameDay(previous.happened_at, entry.happened_at))) {
       rows.push(
         <TableRow key={`day-${entry.id}`}>
@@ -63,6 +91,8 @@ export function ReportTable({ entries, groupByDay }: ReportTableProps) {
       </TableRow>,
     );
   });
+
+  if (weekTotals) addWeekTotal(entries.length - 1);
 
   const total = sumMinutes(entries);
 

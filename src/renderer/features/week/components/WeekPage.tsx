@@ -14,6 +14,7 @@ import { WORKWEEK_MINUTES } from '../../../shared/dates/duration';
 import { toDateText } from '../../../shared/dates/format';
 import type { Period } from '../../../shared/dates/period';
 import { SyncCalendarButton } from '../../calendar';
+import { GenerateReportButton } from '../../report';
 import { useWeekDays } from '../hooks/useWeekDays';
 import { DayCard } from './DayCard';
 
@@ -47,7 +48,7 @@ export function WeekPage({ weekStart, onWeekChange, onOpenDay, onOpenReport }: W
 
         <ToolbarActions>
           <SyncCalendarButton period={week.period} onSynced={week.reload} />
-          <Button variant="contained" onClick={() => onOpenReport(week.period)}>Generate report</Button>
+          <GenerateReportButton initial={week.period} onOpenReport={onOpenReport} />
           <Button variant="outlined" color="error" disabled={week.count === 0} onClick={week.removeAll}>
             Delete all
           </Button>

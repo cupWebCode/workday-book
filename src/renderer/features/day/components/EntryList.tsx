@@ -8,13 +8,14 @@ import { EntryRow } from './EntryRow';
 interface EntryListProps {
   entries: Entry[];
   editingId: number | null;
+  onAddToTemplates: (text: string) => void;
   onEdit: (id: number) => void;
   onCancelEdit: () => void;
   onSave: (entry: Entry, text: string, time: Dayjs, minutes: number | null) => Promise<void>;
   onDelete: (id: number) => void;
 }
 
-export function EntryList({ entries, editingId, onEdit, onCancelEdit, onSave, onDelete }: EntryListProps) {
+export function EntryList({ entries, editingId, onAddToTemplates, onEdit, onCancelEdit, onSave, onDelete }: EntryListProps) {
   return (
     <List disablePadding sx={{ mt: 1 }}>
       {entries.map((entry) => (entry.id === editingId ? (
@@ -28,6 +29,7 @@ export function EntryList({ entries, editingId, onEdit, onCancelEdit, onSave, on
         <EntryRow
           key={entry.id}
           entry={entry}
+          onAddToTemplates={() => onAddToTemplates(entry.text)}
           onEdit={() => onEdit(entry.id)}
           onDelete={() => onDelete(entry.id)}
         />

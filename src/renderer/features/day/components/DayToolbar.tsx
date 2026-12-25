@@ -10,18 +10,19 @@ import { ToolbarActions } from '../../../shared/components/ToolbarActions';
 import { startOfDay } from '../../../shared/dates/days';
 import type { Period } from '../../../shared/dates/period';
 import { SyncCalendarButton } from '../../calendar';
+import { GenerateReportButton } from '../../report';
 
 interface DayToolbarProps {
   day: Dayjs;
   period: Period;
   onDayChange: (day: Dayjs) => void;
   onSynced: () => void;
-  onReport: () => void;
+  onOpenReport: (period: Period) => void;
   onDeleteAll: () => void;
   canDeleteAll: boolean;
 }
 
-export function DayToolbar({ day, period, onDayChange, onSynced, onReport, onDeleteAll, canDeleteAll }: DayToolbarProps) {
+export function DayToolbar({ day, period, onDayChange, onSynced, onOpenReport, onDeleteAll, canDeleteAll }: DayToolbarProps) {
   return (
     <>
       <Tooltip title="Previous day">
@@ -44,7 +45,7 @@ export function DayToolbar({ day, period, onDayChange, onSynced, onReport, onDel
 
       <ToolbarActions>
         <SyncCalendarButton period={period} onSynced={onSynced} />
-        <Button variant="contained" onClick={onReport}>Generate report</Button>
+        <GenerateReportButton initial={period} onOpenReport={onOpenReport} />
         <Button variant="outlined" color="error" disabled={!canDeleteAll} onClick={onDeleteAll}>
           Delete all
         </Button>

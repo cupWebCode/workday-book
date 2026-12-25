@@ -89,6 +89,15 @@ export const theme = createTheme({
         notchedOutline: { borderColor: colors.border },
       },
     },
+    // A lower calendar popup: day cells 30px instead of 36px (6 rows of 32px with the margin)
+    MuiPickerDay: { styleOverrides: { root: { width: 30, height: 30, fontSize: '0.8rem' } } },
+    MuiDayCalendar: {
+      styleOverrides: {
+        weekDayLabel: { width: 30, height: 30 },
+        slideTransition: { minHeight: 192 },
+      },
+    },
+    MuiDateCalendar: { styleOverrides: { root: { height: 268 } } },
     MuiTooltip: { defaultProps: { disableInteractive: true } },
 
     // Date and time: DD.MM.YYYY and 24-hour time everywhere
