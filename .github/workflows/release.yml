@@ -27,7 +27,12 @@ jobs:
       # Ready-made files are already in the packages, so install scripts are not needed
       - run: npm ci --ignore-scripts
 
-      # 4. Build the installer and upload it to Releases
-      - run: npm run release
+       # 4. Build the installer, nothing is published yet
+      - run: npm run dist
+
+      # 5. Create one release for the tag and upload all files to it
+      - run: gh release create "$TAG" release/*.exe release/*.exe.blockmap release/latest.yml --verify-tag --title "$TAG" --notes ""
+        shell: bash
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }} # GitHub creates this token for each run
+          TAG: ${{ github.ref_name }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
