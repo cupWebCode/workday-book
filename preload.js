@@ -12,7 +12,7 @@ contextBridge.exposeInMainWorld('api', {
   onUpdateStatus: (callback) => ipcRenderer.on('update:status', (event, status) => callback(status)),
 
   // Quick entry window
-  saveQuickEntry: (text, happenedAt) => ipcRenderer.invoke('quick:save', text, happenedAt),
+  saveQuickEntry: (text, happenedAt, minutes) => ipcRenderer.invoke('quick:save', text, happenedAt, minutes),
   setQuickDirty: (dirty) => ipcRenderer.send('quick:dirty', dirty),
   closeQuickWindow: () => ipcRenderer.send('quick:close'),
   // Help: open Google Calendar settings in the browser

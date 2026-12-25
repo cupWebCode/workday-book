@@ -74,7 +74,7 @@ function openQuickWindow() {
 
   quickDirty = false;
   quickWin = new BrowserWindow({
-    width: 560,
+    width: 660,
     height: 260,
     useContentSize: true,
     resizable: false,
@@ -231,8 +231,8 @@ ipcMain.handle('entries:delete-all', async (event, from, to) => {
 });
 
 // Quick window: save an entry and tell the main window to refresh its list
-ipcMain.handle('quick:save', (event, text, happenedAt) => {
-  db.addEntry(checkText(text), checkDate(happenedAt));
+ipcMain.handle('quick:save', (event, text, happenedAt, minutes) => {
+  db.addEntry(checkText(text), checkDate(happenedAt), checkMinutes(minutes));
   quickDirty = false;
   mainWin?.webContents.send('entries:changed'); // main -> renderer
 });

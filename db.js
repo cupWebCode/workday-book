@@ -39,7 +39,7 @@ function getEntry(id) {
 }
 
 // The quick window does not send minutes, so they are empty by default
-function addEntry(text, happenedAt, minutes = null) {
+function addEntry(text, happenedAt, minutes) {
   const now = new Date().toISOString();
   db.prepare(
     'INSERT INTO entries (text, happened_at, minutes, created_at, updated_at) VALUES (?, ?, ?, ?, ?)'
