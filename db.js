@@ -21,6 +21,8 @@ function initDb() {
   // Migration: older databases do not have the column for calendar meetings yet
   const columns = db.pragma('table_info(entries)').map((column) => column.name);
   if (!columns.includes('source_id')) db.exec('ALTER TABLE entries ADD COLUMN source_id TEXT');
+  // Migration: time spent on the entry in minutes, empty if it is not set
+  if (!columns.includes('minutes')) db.exec('ALTER TABLE entries ADD COLUMN minutes INTEGER');
   db.exec('CREATE UNIQUE INDEX IF NOT EXISTS entries_source_id ON entries (source_id)');
 }
 
@@ -43,10 +45,10 @@ function addEntry(text, happenedAt) {
   ).run(text, happenedAt, now, now);
 }
 
-function updateEntry(id, text, happenedAt) {
+function updateEntry(id, text, happenedAt, minutes) {
   db.prepare(
-    'UPDATE entries SET text = ?, happened_at = ?, updated_at = ? WHERE id = ?'
-  ).run(text, happenedAt, new Date().toISOString(), id);
+    'UPDATE entries SET text = ?, happened_at = ?, minutes = ?, updated_at = ? WHERE id = ?'
+  ).run(text, happenedAt, minutes, new Date().toISOString(), id);
 }
 
 function deleteEntry(id) {

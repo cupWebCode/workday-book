@@ -19,7 +19,7 @@
   <main>
     <!-- Day view: entries of one day -->
     <section id="day-view">
-      <h1>Day</h1>
+      <h1>Day <span id="day-total"></span></h1>
       <div class="toolbar">
         <button id="prev-day" class="secondary" title="Previous day">&lt;</button>
         <input id="day" type="date">
@@ -34,6 +34,7 @@
         <input id="entry-text" placeholder="What did you do?" autocomplete="off">
         <button class="primary">Add</button>
       </form>
+
       <ul id="entry-list"></ul>
       <p id="empty-day" hidden>No entries for this day.</p>
     </section>
@@ -62,7 +63,7 @@
       </div>
       <p id="export-status" class="muted"></p>
       <table id="report-table">
-        <thead><tr><th>Time</th><th>Task</th></tr></thead>
+        <thead><tr><th>Time</th><th>Task</th><th class="report-spent">Spent</th></tr></thead>
         <tbody id="report-rows"></tbody>
       </table>
       <p id="empty-report" hidden>No entries for this period.</p>

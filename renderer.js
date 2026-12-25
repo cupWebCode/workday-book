@@ -19,6 +19,17 @@ const toTime = (date) => date.toLocaleTimeString('sv-SE', { hour: '2-digit', min
 const toDateText = (date) => date.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
 const toLongDate = (date) => `${date.toLocaleDateString('en-GB', { weekday: 'long' })}, ${toDateText(date)}`;
 
+// Time spent: 30 -> "30 min", 60 -> "1 h", 90 -> "1 h 30 min"
+function toDuration(minutes) {
+  const hours = Math.floor(minutes / 60);
+  const rest = minutes % 60;
+  if (hours === 0) return `${rest} min`;
+  return rest === 0 ? `${hours} h` : `${hours} h ${rest} min`;
+}
+
+// Total time of all entries, an entry without time counts as 0
+const sumMinutes = (entries) => entries.reduce((sum, entry) => sum + (entry.minutes ?? 0), 0);
+
 function addDays(date, days) {
   const result = new Date(date);
   result.setDate(result.getDate() + days);
@@ -60,6 +71,7 @@ const dayInput = $('#day');
 const entryText = $('#entry-text');
 const entryList = $('#entry-list');
 
+const WORKDAY_MINUTES = 8 * 60; // more than this is shown in red
 // Start of the selected day in local time
 const selectedDay = () => new Date(`${dayInput.value}T00:00`);
 
@@ -67,6 +79,9 @@ async function renderEntries() {
   const entries = await loadEntries(selectedDay(), addDays(selectedDay(), 1));
   entryList.replaceChildren(...entries.map(createRow));
   $('#empty-day').hidden = entries.length > 0;
+  const total = sumMinutes(entries);
+  $('#day-total').textContent = total > 0 ? `– ${toDuration(total)}` : '';
+  $('#day-total').classList.toggle('overtime', total > WORKDAY_MINUTES);
   $('#day-delete-all').disabled = entries.length === 0; // nothing to delete
 }
 
@@ -79,9 +94,10 @@ function openDay(date) {
 function createRow(entry) {
   const time = createElement('span', { className: 'entry-time', textContent: toTime(new Date(entry.happened_at)) });
   const text = createElement('span', { className: 'entry-text', textContent: entry.text });
+  const spent = createElement('span', { className: 'muted', textContent: entry.minutes ? toDuration(entry.minutes) : '' });
   const editBtn = createElement('button', { className: 'secondary', textContent: 'Edit' });
   const deleteBtn = createElement('button', { className: 'secondary', textContent: 'Delete' });
-  const row = createElement('li', { className: 'entry' }, time, text, editBtn, deleteBtn);
+  const row = createElement('li', { className: 'entry' }, time, text, spent, editBtn, deleteBtn);
 
   editBtn.addEventListener('click', () => row.replaceWith(createEditRow(entry)));
   deleteBtn.addEventListener('click', async () => {
@@ -96,9 +112,13 @@ function createEditRow(entry) {
 
   const time = createElement('input', { type: 'time', value: oldTime, required: true });
   const text = createElement('textarea', { className: 'entry-text', value: entry.text, required: true });
+  const minutes = createElement('input', {
+    type: 'number', className: 'entry-minutes', value: entry.minutes ?? '',
+    min: 0, max: 1440, placeholder: 'min', title: 'Time spent, in minutes',
+  });
   const saveBtn = createElement('button', { className: 'primary', textContent: 'Save' });
   const cancelBtn = createElement('button', { type: 'button', className: 'secondary', textContent: 'Cancel' });
-  const form = createElement('form', { className: 'entry' }, time, text, saveBtn, cancelBtn);
+  const form = createElement('form', { className: 'entry' }, time, text, minutes, saveBtn, cancelBtn);
 
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
@@ -106,7 +126,8 @@ function createEditRow(entry) {
     const happenedAt = time.value === oldTime
       ? entry.happened_at
       : new Date(`${toDay(new Date(entry.happened_at))}T${time.value}`).toISOString();
-    await window.api.updateEntry(entry.id, text.value, happenedAt);
+    const spent = minutes.value === '' ? null : Number(minutes.value); // empty field: no time
+    await window.api.updateEntry(entry.id, text.value, happenedAt, spent);
     await renderEntries();
   });
   cancelBtn.addEventListener('click', renderEntries);
@@ -216,14 +237,24 @@ async function openReport(from, daysCount, backPage) {
     if (isWeek && toDay(date) !== currentDay) {
       currentDay = toDay(date);
       rows.push(createElement('tr', { className: 'report-day' },
-        createElement('th', { colSpan: 2, textContent: toLongDate(date) })
+        createElement('th', { colSpan: 3, textContent: toLongDate(date) })
       ));
     }
     rows.push(createElement('tr', {},
       createElement('td', { textContent: toTime(date) }),
-      createElement('td', { textContent: entry.text })
+      createElement('td', { textContent: entry.text }),
+      createElement('td', { className: 'report-spent', textContent: entry.minutes ? toDuration(entry.minutes) : '' })
     ));
   });
+
+  // The last row: total time, only if at least one entry has it
+  const total = sumMinutes(entries);
+  if (total > 0) {
+    rows.push(createElement('tr', { className: 'report-total' },
+      createElement('th', { colSpan: 2, textContent: 'Total time' }),
+      createElement('th', { className: 'report-spent', textContent: toDuration(total) })
+    ));
+  }
 
   $('#report-title').textContent = isWeek
     ? `Weekly report: ${toDateText(from)} to ${toDateText(addDays(from, daysCount - 1))}`

@@ -114,3 +114,16 @@ h2 { margin-top: 32px; font-weight: 400; }
 /* Dangerous action: red and a bit apart from the other buttons */
 .danger { padding: 8px 12px; margin-left: 16px; border: 0; background: #c72e2e; color: white; font: inherit; cursor: pointer; }
 .danger:hover:enabled { background: #e03c3c; }
+
+/* Edit mode: time spent in minutes */
+.entry-minutes { width: 80px; }
+
+/* Edit mode: time spent in minutes */
+.entry-minutes { width: 80px; }
+
+/* Day title: more than 8 hours in total */
+.overtime { color: #f14c4c; }
+
+/* Report: time spent and the total row */
+#report-table .report-spent { width: 110px; white-space: nowrap; }
+.report-total th { background: var(--sidebar); }

@@ -4,7 +4,7 @@ contextBridge.exposeInMainWorld('api', {
   getVersion: () => ipcRenderer.invoke('app:get-version'),
   listEntries: (from, to) => ipcRenderer.invoke('entries:list', from, to),
   addEntry: (text, happenedAt) => ipcRenderer.invoke('entries:add', text, happenedAt),
-  updateEntry: (id, text, happenedAt) => ipcRenderer.invoke('entries:update', id, text, happenedAt),
+  updateEntry: (id, text, happenedAt, minutes) => ipcRenderer.invoke('entries:update', id, text, happenedAt, minutes),
   deleteEntry: (id) => ipcRenderer.invoke('entries:delete', id),
   deleteAllEntries: (from, to) => ipcRenderer.invoke('entries:delete-all', from, to),
   onEntriesChanged: (callback) => ipcRenderer.on('entries:changed', () => callback()),

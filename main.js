@@ -157,6 +157,13 @@ function checkId(id) {
   return id;
 }
 
+// Time spent: a whole number of minutes up to one day, or null if it is not set
+function checkMinutes(minutes) {
+  if (minutes === null) return null;
+  if (!Number.isInteger(minutes) || minutes < 0 || minutes > 1440) throw new Error('Invalid minutes');
+  return minutes;
+}
+
 // ---------- IPC requests: a page asks and waits for an answer (invoke / handle) ----------
 
 // App info
@@ -171,8 +178,8 @@ ipcMain.handle('entries:add', (event, text, happenedAt) =>
   db.addEntry(checkText(text), checkDate(happenedAt))
 );
 
-ipcMain.handle('entries:update', (event, id, text, happenedAt) =>
-  db.updateEntry(checkId(id), checkText(text), checkDate(happenedAt))
+ipcMain.handle('entries:update', (event, id, text, happenedAt, minutes) =>
+  db.updateEntry(checkId(id), checkText(text), checkDate(happenedAt), checkMinutes(minutes))
 );
 
 ipcMain.handle('entries:delete', async (event, id) => {
