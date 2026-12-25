@@ -38,11 +38,12 @@ function getEntry(id) {
   return db.prepare('SELECT * FROM entries WHERE id = ?').get(id);
 }
 
-function addEntry(text, happenedAt) {
+// The quick window does not send minutes, so they are empty by default
+function addEntry(text, happenedAt, minutes = null) {
   const now = new Date().toISOString();
   db.prepare(
-    'INSERT INTO entries (text, happened_at, created_at, updated_at) VALUES (?, ?, ?, ?)'
-  ).run(text, happenedAt, now, now);
+    'INSERT INTO entries (text, happened_at, minutes, created_at, updated_at) VALUES (?, ?, ?, ?, ?)'
+  ).run(text, happenedAt, minutes, now, now);
 }
 
 function updateEntry(id, text, happenedAt, minutes) {

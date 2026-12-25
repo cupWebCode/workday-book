@@ -3,7 +3,7 @@ const { contextBridge, ipcRenderer } = require('electron');
 contextBridge.exposeInMainWorld('api', {
   getVersion: () => ipcRenderer.invoke('app:get-version'),
   listEntries: (from, to) => ipcRenderer.invoke('entries:list', from, to),
-  addEntry: (text, happenedAt) => ipcRenderer.invoke('entries:add', text, happenedAt),
+  addEntry: (text, happenedAt, minutes) => ipcRenderer.invoke('entries:add', text, happenedAt, minutes),
   updateEntry: (id, text, happenedAt, minutes) => ipcRenderer.invoke('entries:update', id, text, happenedAt, minutes),
   deleteEntry: (id) => ipcRenderer.invoke('entries:delete', id),
   deleteAllEntries: (from, to) => ipcRenderer.invoke('entries:delete-all', from, to),

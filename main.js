@@ -174,8 +174,8 @@ ipcMain.handle('entries:list', (event, from, to) =>
   db.listEntries(checkDate(from), checkDate(to))
 );
 
-ipcMain.handle('entries:add', (event, text, happenedAt) =>
-  db.addEntry(checkText(text), checkDate(happenedAt))
+ipcMain.handle('entries:add', (event, text, happenedAt, minutes) =>
+  db.addEntry(checkText(text), checkDate(happenedAt), checkMinutes(minutes))
 );
 
 ipcMain.handle('entries:update', (event, id, text, happenedAt, minutes) =>

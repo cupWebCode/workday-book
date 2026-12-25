@@ -32,6 +32,7 @@
       <p id="day-sync-status" class="muted sync-status"></p>
       <form id="entry-form">
         <input id="entry-text" placeholder="What did you do?" autocomplete="off">
+        <input id="entry-minutes" class="entry-minutes" type="number" min="0" max="1440" placeholder="min" title="Time spent, in minutes">
         <button class="primary">Add</button>
       </form>
 
@@ -41,7 +42,7 @@
 
     <!-- Week view: seven day cards -->
     <section id="week-view" hidden>
-      <h1 id="week-title">Week</h1>
+      <h1><span id="week-title">Week</span> <span id="week-total"></span></h1>
       <div class="toolbar">
         <button id="prev-week" class="secondary" title="Previous week">&lt;</button>
         <button id="next-week" class="secondary" title="Next week">&gt;</button>

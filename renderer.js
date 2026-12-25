@@ -30,6 +30,9 @@ function toDuration(minutes) {
 // Total time of all entries, an entry without time counts as 0
 const sumMinutes = (entries) => entries.reduce((sum, entry) => sum + (entry.minutes ?? 0), 0);
 
+// Minutes from an input field, null if it is empty
+const readMinutes = (input) => (input.value === '' ? null : Number(input.value));
+
 function addDays(date, days) {
   const result = new Date(date);
   result.setDate(result.getDate() + days);
@@ -87,6 +90,7 @@ async function renderEntries() {
 
 function openDay(date) {
   dayInput.value = toDay(date);
+  $('#day-sync-status').textContent = ''; // the message was about another day
   renderEntries();
 }
 
@@ -126,8 +130,7 @@ function createEditRow(entry) {
     const happenedAt = time.value === oldTime
       ? entry.happened_at
       : new Date(`${toDay(new Date(entry.happened_at))}T${time.value}`).toISOString();
-    const spent = minutes.value === '' ? null : Number(minutes.value); // empty field: no time
-    await window.api.updateEntry(entry.id, text.value, happenedAt, spent);
+    await window.api.updateEntry(entry.id, text.value, happenedAt, readMinutes(minutes));
     await renderEntries();
   });
   cancelBtn.addEventListener('click', renderEntries);
@@ -144,8 +147,8 @@ $('#entry-form').addEventListener('submit', async (event) => {
   const day = selectedDay();
   happenedAt.setFullYear(day.getFullYear(), day.getMonth(), day.getDate());
 
-  await window.api.addEntry(entryText.value, happenedAt.toISOString());
-  entryText.value = '';
+  await window.api.addEntry(entryText.value, happenedAt.toISOString(), readMinutes($('#entry-minutes')));
+  $('#entry-form').reset(); // clears the text and the minutes
   await renderEntries();
 });
 
@@ -159,6 +162,7 @@ $('#day-report').addEventListener('click', () => openReport(selectedDay(), 1, 'd
 // ---------- Week view: cards of days ----------
 
 const PREVIEW_COUNT = 3; // how many entries a card shows
+const WORKWEEK_MINUTES = 5 * WORKDAY_MINUTES; // 40 hours, more than this is shown in red
 
 let weekStart = startOfWeek(new Date());
 
@@ -167,6 +171,10 @@ async function renderWeek() {
   const days = [0, 1, 2, 3, 4, 5, 6].map((shift) => addDays(weekStart, shift));
 
   $('#week-title').textContent = `Week of ${toDateText(weekStart)}`;
+  // Total time of the week, next to the title
+  const total = sumMinutes(entries);
+  $('#week-total').textContent = total > 0 ? `– ${toDuration(total)}` : '';
+  $('#week-total').classList.toggle('overtime', total > WORKWEEK_MINUTES);
   $('#week-delete-all').disabled = entries.length === 0; // nothing to delete
   $('#week-cards').replaceChildren(...days.map((day) =>
     createDayCard(day, entries.filter((entry) => toDay(new Date(entry.happened_at)) === toDay(day)))
@@ -187,6 +195,12 @@ function createDayCard(day, entries) {
     ),
   );
   if (hidden > 0) card.append(createElement('span', { className: 'muted', textContent: `+${hidden} more` }));
+  // Time spent on all entries of the day, in the bottom right corner
+  const total = sumMinutes(entries);
+  if (total > 0) card.append(createElement('span', {
+    className: total > WORKDAY_MINUTES ? 'card-total overtime' : 'card-total',
+    textContent: toDuration(total),
+  }));
 
   card.addEventListener('click', () => {
     openDay(day);

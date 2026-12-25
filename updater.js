@@ -6,7 +6,7 @@ const { autoUpdater } = require('electron-updater');
 // ---------- Settings ----------
 
 const FIRST_CHECK = 10 * 1000;            // 10 seconds after the start
-const CHECK_EVERY = 2 * 60 * 1000;   // then every 2 minutes
+const CHECK_EVERY = 4 * 60 * 60 * 1000;   // then every 4 hours
 
 // ---------- State ----------
 
