@@ -14,9 +14,4 @@ contextBridge.exposeInMainWorld('api', {
   closeQuickWindow: () => ipcRenderer.send('quick:close'),
   // Report: save to a file, returns the path or null
   exportReport: (title, from, to) => ipcRenderer.invoke('report:export', title, from, to),
-  
-  // Gemini: the key goes only to main, the page cannot read it back
-  saveGeminiKey: (key) => ipcRenderer.invoke('gemini:save-key', key),
-  hasGeminiKey: () => ipcRenderer.invoke('gemini:has-key'),
-  summarizeReport: (title, from, to) => ipcRenderer.invoke('report:summarize', title, from, to),
 });

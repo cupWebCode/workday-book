@@ -221,9 +221,6 @@ async function openReport(from, daysCount, backPage) {
   reportPeriod = { title: $('#report-title').textContent, from, to: addDays(from, daysCount) };
   $('#report-export').disabled = entries.length === 0;
   $('#export-status').textContent = '';
-  $('#report-summarize').disabled = entries.length === 0;
-  $('#summary-status').textContent = '';
-  $('#summary-text').textContent = '';
   showPage('report-view');
 }
 
@@ -241,23 +238,6 @@ $('#report-export').addEventListener('click', async () => {
   } catch {
     $('#export-status').textContent = 'Could not save the file. It may be open in another app.';
   }
-});
-
-// ---------- Report: summary by Gemini ----------
-
-$('#report-summarize').addEventListener('click', async () => {
-  const period = reportPeriod;
-  $('#report-summarize').disabled = true;
-  $('#summary-status').textContent = 'Writing the summary...';
-
-  const { text, error } = await window.api.summarizeReport(
-    period.title, period.from.toISOString(), period.to.toISOString()
-  );
-  if (period !== reportPeriod) return; // another report was opened while waiting
-
-  $('#summary-status').textContent = error ?? '';
-  if (text) $('#summary-text').textContent = text;
-  $('#report-summarize').disabled = false;
 });
 
 // ---------- Dashboard: summary of today, this week and last week ----------
@@ -310,22 +290,6 @@ async function createSummaryCard(title, from, daysCount) {
 $('#version-btn').addEventListener('click', async () => {
   $('#version-text').textContent = `Version: ${await window.api.getVersion()}`;
 });
-
-// Gemini key: show only whether it is saved
-async function renderKeyStatus() {
-  $('#key-status').textContent = await window.api.hasGeminiKey() ? 'The key is saved.' : 'No key yet.';
-}
-
-$('#key-form').addEventListener('submit', async (event) => {
-  event.preventDefault();
-  const input = $('#gemini-key');
-  if (!input.value.trim()) return;
-  await window.api.saveGeminiKey(input.value);
-  input.value = '';
-  await renderKeyStatus();
-});
-
-renderKeyStatus();
 
 // ---------- Subscriptions: events from main ----------
 
